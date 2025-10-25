@@ -1,0 +1,36 @@
+services:
+  # nginx: 
+  #   container_name: nginx 
+  #   image: nginx:latest 
+  #   volumes:
+  #    - ./nginx.conf:/etc/nginx/nginx.conf 
+  #   depends_on: 
+  #    - jira 
+  #    - confluence
+  #   ports: 
+  #    - "8099:80" 
+  #   networks:
+  #    - cicd-net
+  #     default: 
+  #       aliases:
+  #        - jira.internal
+  #        - confluence.internal
+  nginx:
+    image: nginx:latest
+    restart: always
+    container_name: nginx
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - /etc/letsencrypt/live/cicd.ddns.net/privkey.pem:/etc/nginx/ssl/nginx.key
+      - /etc/letsencrypt/live/cicd.ddns.net/fullchain.pem:/etc/nginx/ssl/nginx.crt
+    ports:
+      - "80:80"
+      - "443:443"
+      # - "8000:8000"
+      # - "7779:7779"
+    networks:
+      - cicd-net
+networks:
+  cicd-net:
+    name: cicd-network
+    external: true

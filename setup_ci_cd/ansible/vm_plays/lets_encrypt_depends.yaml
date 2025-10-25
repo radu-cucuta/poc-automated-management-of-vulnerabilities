@@ -1,0 +1,40 @@
+- name: Secure the site with Letsencrypt
+  hosts: "{{ target_hosts }}"
+  become: true
+  vars:
+    webroot_path: '/var/www/html' 
+    certbot_source_directory: /usr/local/certbot-src
+    certbot_executable_path: "{{ certbot_source_directory }}/venv/bin/certbot"
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+
+    - name: Install required packages for certbot
+      ansible.builtin.apt:
+        name:
+          - python3-venv
+          - gcc
+          - libaugeas0
+          - libssl-dev
+          - libffi-dev
+          - ca-certificates
+          - openssl
+          - git
+          - python3-venv
+          - python3-certbot-nginx
+          - libaugeas-dev
+
+    - name: Clone the certbot source directory
+      ansible.builtin.git:
+        depth: 1
+        repo: https://github.com/certbot/certbot
+        dest: "{{ certbot_source_directory }}"
+        update: true
+
+    - name: Wait for user to press enter
+      pause:
+        prompt: "Before continue you must add 'cicd.ddns.net' into dns or add the public ip of ubuntu_tools into a public ddns"
+
+
+   

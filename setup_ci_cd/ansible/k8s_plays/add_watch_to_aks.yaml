@@ -1,0 +1,38 @@
+- name: Add pods for watching entire infrastructure
+  hosts:  "{{ target_hosts }}"
+  become: true
+  environment:
+    KUBECONFIG: "{{ kubeconfigs[inventory_hostname] }}"
+  tasks:
+    - name: Check kubectl nodes with the new KUBECONFIG
+      command: kubectl get nodes
+      register: kubectl_output
+
+    - name: Display kubectl output
+      debug:
+        msg: "{{ kubectl_output.stdout }}"
+
+    - name: Check if registry secret exists KUBE SYSTEM
+      command: kubectl get secret aks-registry-secret --namespace=kube-system
+      register: secret_check
+      ignore_errors: yes
+
+    - name: Create registry secret if it doesn't exist KUBE SYSTEM
+      command: kubectl create secret docker-registry aks-registry-secret --docker-server={{ registry }} --docker-username={{ username }} --docker-password={{ password }} --namespace=kube-system
+      when: secret_check.rc != 0
+
+    - name: Delete watchers kubectl
+      command: kubectl delete -k {{ dir_yml }}
+      ignore_errors: yes
+    
+    - name: Reapply watchers kubectl
+      command: kubectl apply -k {{ dir_yml }}
+      register: kubectl_output_watch
+
+    - name: Display kubectl output watch
+      debug:
+        msg: "{{ kubectl_output_watch.stdout }}"
+
+    
+
+    

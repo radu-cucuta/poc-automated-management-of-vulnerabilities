@@ -1,0 +1,48 @@
+---
+- name: Trigger Falco Alert
+  hosts: "{{ target_hosts }}"
+  environment:
+    KUBECONFIG: "{{ kubeconfigs[inventory_hostname] }}"
+  tasks:
+    - name: What it means
+      debug:
+        msg: "Ex: Acces neasteptat in fisierul /etc/passwd"
+
+    - name: Verify Falco Installation
+      command: helm list -n falco
+      register: falco_helm_list
+      changed_when: false
+
+    - name: Print Helm Releases
+      debug:
+        msg: "{{ falco_helm_list.stdout }}"
+
+    # ---- Trigger Falco ----
+    - name: Deploy Nginx pod
+      command: kubectl create deployment nginx --image=nginx
+      register: nginx_deploy
+      changed_when: "'created' in nginx_deploy.stdout"
+
+    - name: Wait for Nginx pod to be ready
+      command: kubectl wait --for=condition=ready pod -l app=nginx --timeout=60s
+      register: wait_nginx
+      changed_when: false
+
+    - name: Get the name of the Nginx pod
+      command: kubectl get pods --selector=app=nginx -o jsonpath='{.items[0].metadata.name}'
+      register: nginx_pod
+      changed_when: false
+
+    - name: Attempt to read /etc/shadow inside Nginx pod (Trigger Falco)
+      command: kubectl exec -it {{ nginx_pod.stdout }} -- cat /etc/shadow
+      register: falco_trigger
+      ignore_errors: yes 
+
+    - name: Print Falco Trigger Output
+      debug:
+        msg: "{{ falco_trigger.stdout }}"
+        
+    - name: Delete Nginx Deployment
+      command: kubectl delete deployment nginx
+      register: nginx_cleanup
+      changed_when: "'deleted' in nginx_cleanup.stdout"

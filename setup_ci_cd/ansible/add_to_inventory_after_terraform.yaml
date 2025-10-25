@@ -1,0 +1,71 @@
+- name: Add to inventory
+  hosts: "{{ target_hosts }}"
+  become: false
+  tasks:
+    - name: Register ip 
+      command: terraform output {{ VM_IP_TF_NAME }}
+      args:
+        chdir: "{{ directory_terraform_config}}"
+      register: ip
+      changed_when: false
+
+    - name: Show public IP for VM
+      debug:
+        msg: "{{ ip.stdout }}"
+  
+    - name: Ensure the vm host is not already present
+      command: "grep -q '{{ VM_HOSTNAME }}' {{ inventory_dir }}/inventory.yaml"
+      register: host_exists
+      ignore_errors: yes
+      changed_when: false
+   
+    - name: Add host to ansible
+      add_host:
+        name: '{{ VM_HOSTNAME }}'
+        ansible_ssh_private_key_file: "{{ secrets_path }}/universal_key.pem"
+        ansible_user: '{{ VM_USER }}' 
+        ansible_host: "{{ ip.stdout | regex_replace('[^0-9\\.]+', '') }}"
+        ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+        groups:
+          - all
+          - vm_s
+
+      retries: 5
+      delay: 10
+      when: host_exists.rc != 0
+
+    - name: Create a backup of inventory.yaml before updatingWWW
+      copy:
+        src: "{{ inventory_dir }}/inventory.yaml"
+        dest: "{{ inventory_dir }}/backups/inventory.yaml.{{ lookup('pipe', 'date +%Y%m%d_%H%M%S') }}"
+        remote_src: yes
+
+    - name: Update '{{ VM_HOSTNAME }}' entry if it exists
+      replace:
+        path: "{{ inventory_dir }}/inventory.yaml"
+        regexp: '^( *{{ VM_HOSTNAME }}:\n(?: *\S+:\s+.*\n?)*)'
+        replace: |
+          {% filter indent(width=8, first=true) %}
+          {{ VM_HOSTNAME }}:
+            ansible_host: "{{ ip.stdout | regex_replace('[^0-9\\.]+', '') }}"
+            ansible_user: {{ VM_USER }}
+            ansible_ssh_private_key_file: "{{ secrets_path }}/universal_key.pem"
+            ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          {% endfilter %}
+      when: host_exists.rc == 0
+
+    - name: Ensure '{{ VM_HOSTNAME }}' is added under vm_s in inventory.yaml
+      blockinfile:
+        path: "{{ inventory_dir }}/inventory.yaml"
+        marker: "# ANSIBLE GENERATED MARKER"
+        insertafter: "vm_s:\n      hosts:"  # Ensure correct indentation
+        block: |
+                {% filter indent(width=8, first=true) %}
+                {{ VM_HOSTNAME }}:
+                    ansible_host: "{{ ip.stdout | regex_replace('[^0-9\\.]+', '') }}"
+                    ansible_user: {{ VM_USER }}
+                    ansible_ssh_private_key_file: "{{ secrets_path }}/universal_key.pem"
+                    ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+                {% endfilter %}
+        backup: yes
+      when: host_exists.rc != 0

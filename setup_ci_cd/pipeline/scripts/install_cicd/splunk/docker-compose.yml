@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  splunk:
+    restart: always
+    image: splunk/splunk:latest # Use the official Splunk image
+    container_name: splunk
+    hostname: splunk
+    environment:
+      - SPLUNK_START_ARGS=--accept-license # Accept Splunk's license
+      - SPLUNK_PASSWORD=Salut123 # Set the admin password
+      - SPLUNK_HTTP_ENABLESSL=true
+      - SPLUNK_HTTP_ENABLESSL_PRIVKEY=/opt/splunk/etc/auth/cicd.key
+      - SPLUNK_HTTP_ENABLESSL_CERT=/opt/splunk/etc/auth/cicd.crt
+    ports:
+      - "8000:8000" # Splunk web interface
+      - "8089:8089"
+      - "8088:8088" # Splunk management port
+      - "9997:9997" # Splunk indexing port
+      - "1514:1514" # Port for Syslog (optional)
+    volumes:
+      - splunk-data:/opt/splunk/var # Persistent storage for Splunk data
+      - /etc/letsencrypt/live/cicd.ddns.net/privkey.pem:/opt/splunk/etc/auth/cicd.key
+      - /etc/letsencrypt/live/cicd.ddns.net/fullchain.pem:/opt/splunk/etc/auth/cicd.crt
+      - /etc/letsencrypt/live/cicd.ddns.net/full.pem:/opt/splunk/etc/auth/server.pem
+    networks:
+      - cicd-net
+
+volumes:
+  splunk-data:
+    driver: local
+
+networks:
+  cicd-net:
+    name: cicd-network
+    external: true

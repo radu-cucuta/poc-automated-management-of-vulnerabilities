@@ -1,0 +1,7 @@
+- name: Show ansible_host for all hosts
+  hosts: "{{ target_hosts }}"
+  gather_facts: no
+  tasks:
+    - name: Print ansible_host
+      debug:
+        msg: "{{ inventory_hostname }} -> {{ ansible_host | default('No ansible_host set') }}"

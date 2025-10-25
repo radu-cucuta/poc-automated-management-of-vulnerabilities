@@ -1,0 +1,16 @@
+version: '3'
+services:
+  trivy-ui:
+    restart: always
+    image: trivy-ui:latest
+    container_name: trivy-ui
+    hostname: trivy-ui
+    volumes:
+      - ./kubeconfig.yml:/app/kubeconfig.yml
+    networks:
+      - cicd-net
+
+networks:
+  cicd-net:
+    name: cicd-network
+    external: true

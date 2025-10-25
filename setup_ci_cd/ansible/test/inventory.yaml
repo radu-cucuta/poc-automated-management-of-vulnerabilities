@@ -1,0 +1,13 @@
+all:
+  children:
+    k8s_clusters:
+      children:
+        dev:
+          hosts:
+            dev-cluster:
+    vm_s:
+      hosts:
+        management:
+          ansible_host: localhost
+          ansible_user: management
+          ansible_ssh_private_key_file: ../../secrets/universal_key.pem

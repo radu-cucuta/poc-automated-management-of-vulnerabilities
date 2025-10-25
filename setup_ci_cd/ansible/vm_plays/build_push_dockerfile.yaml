@@ -1,0 +1,45 @@
+---
+- name: Build Docker image and push to registry
+  hosts: "{{ target_hosts }}"
+  become: yes
+  tasks:
+    - name: Build Docker image from Dockerfile
+      docker_image:
+        name: "{{ image_name }}"
+        source: build  # <-- add
+        build:         # <-- add
+          path: "{{ dockerfile_path }}" # <-- move under build:
+          dockerfile: "{{ dockerfile_name }}"
+        force_source: yes
+        # force: yes
+        # tag: "{{ image_tag }}"
+        # source: build
+        # path: "{{ dockerfile_path }}"
+        # name: "{{ image_name }}"
+        # tag: 
+        # state: present
+
+    - name: Tag image
+      community.docker.docker_image_tag:
+        name: "{{ image_name }}"
+        repository:
+          - "{{ image_name }}"
+          - "{{ docker_registry }}/{{ image_tag }}"
+
+
+    - name: Log in to Docker registry (retry until successful)
+      community.docker.docker_login:
+        username: "{{ docker_username }}"
+        password: "{{ docker_password }}"
+        registry: "{{ docker_registry }}"
+        reauthorize: yes
+      register: login_results
+      retries: 500         # Number of retries
+      delay: 60          # Wait time (seconds) between retries
+      until: login_results.failed is not defined or not login_results.failed
+      ignore_errors: yes
+      
+
+    - name: Push Docker image to the registry
+      community.docker.docker_image_push:
+        name: "{{ docker_registry }}/{{ image_tag }}"

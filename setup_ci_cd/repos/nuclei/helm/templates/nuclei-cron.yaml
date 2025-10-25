@@ -1,0 +1,41 @@
+{{- if .Values.nuclei.enabled -}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Chart.Name }}-nuclei-cron
+spec:
+  schedule: "{{ .Values.nuclei.cron }}"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: {{ .Chart.Name }}-nuclei-cron
+            image: "{{ .Values.nuclei.image.repository }}:{{ .Values.nuclei.image.tag | default .Chart.AppVersion }}"
+            imagePullPolicy: {{ .Values.nuclei.image.pullPolicy }}
+            command:
+              - "/bin/sh"
+              - "-c"
+              - |
+                nuclei -ut -debug && \
+                nuclei -config /config/nuclei.conf -t /root/nuclei-templates -l /config/target-list.txt 
+            volumeMounts:
+              - name: nuclei-conf
+                mountPath: /config/nuclei.conf
+                subPath: nuclei.conf
+              - name: nuclei-target-list
+                mountPath: /config/target-list.txt
+                subPath: target-list.txt
+              - name: nuclei-templates
+                mountPath: /root/nuclei-templates
+          restartPolicy: OnFailure
+          volumes:
+            - name: nuclei-conf
+              configMap:
+                name: nuclei-conf
+            - name: nuclei-target-list
+              configMap:
+                name: nuclei-target-list
+            - name: nuclei-templates
+              emptyDir: {}  # Creates a temporary directory for templates
+{{- end }}

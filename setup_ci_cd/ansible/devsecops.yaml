@@ -1,0 +1,206 @@
+
+##########CICD prepare
+### prepare for terraform
+
+# - import_playbook: ./vm_plays/get_current_ip.yaml
+#   vars: 
+#     target_hosts: management
+
+# - import_playbook: ./vm_plays/install_terraform.yaml
+#   vars: 
+#     target_hosts: management
+
+# - import_playbook: ./vm_plays/install_azure_cli.yaml
+#   vars: 
+#     target_hosts: management
+
+
+
+### create kubernetes-clusters (DEV, TEST, PROD) and ubuntu-tools VM
+
+# - import_playbook: apply_terraform.yaml
+#   vars:
+#     target_hosts: management
+#     directory_terraform_config: "{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"
+
+    
+# - import_playbook: ./vm_plays/store_aks_terraform_config.yaml
+#   vars:
+#     target_hosts: management
+#     directory_terraform_config: "{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"
+#     tf_config_variable_name: "dev_aks_config"
+
+    
+# - import_playbook: ./vm_plays/store_aks_terraform_config.yaml
+#   vars:
+#     target_hosts: management
+#     directory_terraform_config: "{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"
+#     tf_config_variable_name: "test_aks_config"
+
+
+    
+# - import_playbook: ./vm_plays/store_aks_terraform_config.yaml
+#   vars:
+#     target_hosts: management
+#     directory_terraform_config: "{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"
+#     tf_config_variable_name: "prod_aks_config"
+
+
+
+
+
+
+###### UBUNTU TOOLS CONFIG TASKS
+
+
+####lets encrypt ubuntu tools
+
+# - import_playbook: ./vm_plays/lets_encrypt_depends.yaml
+#   vars:
+#     target_hosts: ubuntu_tools
+
+# - import_playbook: show_ansible_hosts.yaml
+#   vars:
+#     target_hosts: vm_s
+
+# - import_playbook: ./web_plays/test_application_availability.yaml
+#   vars:
+#     target_hosts: ubuntu_tools
+#     url: "http://cicd.ddns.net"
+
+# - import_playbook: ./vm_plays/lets_encrypt.yaml
+#   vars:
+#     target_hosts: ubuntu_tools
+#     domain: "cicd.ddns.net"
+#     email: cucutaradu11@gmail.com
+
+
+
+
+
+
+####install ubuntu tools
+
+# - import_playbook: install_ubuntu_tools.yaml
+#   vars:
+#     target_hosts: ubuntu_tools
+
+# - import_playbook: ./web_plays/test_application_availability.yaml
+#   vars:
+#     target_hosts: ubuntu_tools
+#     url: "https://cicd.ddns.net"
+
+
+
+
+# ## install docker management
+# - import_playbook: ./vm_plays/run_sh_file.yaml
+#   vars:
+#     target_hosts: management
+#     msg: "INSTALL DOCKER"
+#     exec_file: "{{ PATH_SETUP }}/setup_ci_cd/pipeline/scripts/install_docker/docker-ubuntu.sh"
+
+# ## install kubectl management
+# - import_playbook: ./vm_plays/run_sh_file.yaml
+#   vars:
+#     target_hosts: management
+#     msg: "INSTALL KUBECTL"
+#     exec_file: "{{ PATH_SETUP }}/setup_ci_cd/install_kubectl/kubectl.sh"
+
+
+
+##### INSTAL CLUSTER REQUIREMENTS
+
+# - import_playbook: ./k8s_plays/add_watch_to_aks.yaml
+#   vars:
+#    target_hosts: k8s_clusters
+#    dir_yml: "{{ PATH_SETUP }}/setup_ci_cd/kubernetes_adds/splunk_log"
+#    registry: "cicd.ddns.net:5002"
+#    username: "root"
+#    password: "Salut123"
+
+# - import_playbook: vm_plays/install_helm.yaml
+#   vars:
+#    target_hosts: management
+
+# - import_playbook: k8s_plays/falco_in_kubernetes.yaml
+#   vars:
+#     target_hosts: k8s_clusters
+
+# - import_playbook: k8s_plays/test_falco_kubernetes.yaml
+#   vars:
+#     target_hosts: k8s_clusters
+
+# - import_playbook: k8s_plays/trivy_in_kubernetes.yaml
+#   vars:
+#     target_hosts: k8s_clusters
+
+# - import_playbook: install_trivy-ui.yaml
+#   vars:
+#     target_hosts: ubuntu_tools
+#     path_aks_config: "{{ kubeconfigs['dev-cluster'] }}"
+#     path_dest_aks_config: "{{ PATH_SETUP_TOOLS }}/pipeline/scripts/install_trivy_ui/kubeconfig.yml"
+#     path_docker_compose: "{{ PATH_SETUP_TOOLS }}/pipeline/scripts/install_trivy_ui"
+
+# - import_playbook: k8s_plays/nuclei_in_kubernetes.yaml
+#   vars:
+#     target_hosts: dev-cluster
+#     dest_path_repos: "{{ PATH_SETUP }}/setup_ci_cd/repos"
+
+# - import_playbook: k8s_plays/argo_in_kubernetes.yaml
+#   vars:
+#     target_hosts: k8s_clusters
+#     docker_username: root
+#     docker_password: Salut123
+
+# - import_playbook: k8s_plays/datadog_in_kubernetes.yaml
+#   vars:
+#     target_hosts: dev-cluster
+#     API_KEY: "c48e74e4cbb244cc759c21a2061fa52f"
+#     DATADOG_AGENT_PATH: "{{ PATH_SETUP }}/setup_ci_cd/ansible/k8s_plays/datadog-values.yaml"
+
+
+# - import_playbook: k8s_plays/prometheus_in_kubernetes.yaml
+#   vars:
+#     target_hosts: dev-cluster
+
+# - import_playbook: k8s_plays/grafana_in_kubernetes.yaml
+#   vars:
+#     target_hosts: dev-cluster
+# - import_playbook: ./add_to_inventory_after_terraform.yaml
+#   vars:
+#     target_hosts: management
+#     directory_terraform_config: "{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"
+#     VM_IP_TF_NAME: 'ubuntu-tools-public-ip'
+#     VM_HOSTNAME: 'ubuntu_tools'
+#     VM_USER: 'ubuntu-tools'
+
+# - import_playbook: ./add_to_inventory_after_terraform.yaml
+#   vars:
+#     target_hosts: management
+#     directory_terraform_config: "{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"
+#     VM_IP_TF_NAME: 'code-public-ip'
+#     VM_HOSTNAME: 'code'
+#     VM_USER: 'code'
+
+# - import_playbook: ./vm_plays/copy_files_rsync.yaml
+#   vars:
+#     target_hosts: code
+#     source_path: "~/setup_ci_cd/test-code"
+#     destination_path: "~/test-code"
+
+# - import_playbook: ./vm_plays/copy_files_rsync.yaml
+#   vars:
+#     target_hosts: code
+#     source_path: "~/setup_ci_cd/secrets"
+#     destination_path: "~/secrets"
+
+# - import_playbook: ./vm_plays/install_docker.yaml
+#   vars:
+#     target_hosts: code
+
+# - import_playbook: ./vm_plays/pre_commit_setup.yaml
+#   vars:
+#     target_hosts: code
+#     CODE_DIR: "/home/code/test-code"
+

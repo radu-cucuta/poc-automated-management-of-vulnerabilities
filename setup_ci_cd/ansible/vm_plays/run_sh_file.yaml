@@ -1,0 +1,20 @@
+- name: 
+  hosts: "{{ target_hosts }}"
+  tasks:
+    - name: Print what i want to do
+      debug:
+        msg: "{{ msg }}"
+
+    - name: Set execute permissions on .sh files
+      ansible.builtin.file:
+        path: "{{ exec_file }}"
+        mode: "0755"
+
+    - name: Run script
+      ansible.builtin.shell:
+        cmd: "{{ exec_file }}"
+      register: install_output
+
+    - name: Display the output of the install-all.sh script
+      ansible.builtin.debug:
+        msg: "{{ install_output.stdout }}"

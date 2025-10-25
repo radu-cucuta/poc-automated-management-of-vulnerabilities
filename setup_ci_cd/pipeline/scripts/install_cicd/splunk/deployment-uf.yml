@@ -1,0 +1,29 @@
+kind: Pod
+metadata:
+  name: splunk-uf
+spec:
+  securityContext:
+    runAsUser: 0
+    runAsGroup: 0
+  containers:
+  - name: splunk-uf
+    image: splunk/universalforwarder:latest
+    env:
+    - name: SPLUNK_START_ARGS
+      value: --accept-license
+    - name: SPLUNK_USER
+      value: admin
+    # - name: SPLUNK_GROUP
+    #   value: root
+    - name: SPLUNK_PASSWORD
+      value: Salut123
+    - name: SPLUNK_CMD
+      value: add monitor /var/log/
+    - name: SPLUNK_STANDALONE_URL
+      value: cicd.ddns.net
+    volumeMounts:
+    - name: shared-data
+      mountPath: /var/log
+  volumes:
+  - name: shared-data
+    emptyDir: {}

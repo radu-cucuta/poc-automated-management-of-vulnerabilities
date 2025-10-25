@@ -1,0 +1,36 @@
+all:
+  children:
+    k8s_clusters:
+      children:
+        dev:
+          hosts:
+            dev-cluster:
+              ansible_connection: local
+        test:
+          hosts:
+            test-cluster:
+              ansible_connection: local
+        prod:
+          hosts:
+            prod-cluster:
+              ansible_connection: local
+    vm_s:
+      hosts:
+        management:
+          ansible_host: localhost
+          ansible_user: management
+          ansible_ssh_private_key_file: ../secrets/universal_key.pem
+# ANSIBLE GENERATED MARKER
+        ubuntu_tools:
+          ansible_host: "20.28.16.92"
+          ansible_user: ubuntu-tools
+          ansible_ssh_private_key_file: "/home/management/setup_ci_cd/secrets/universal_key.pem"
+          ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+# ANSIBLE GENERATED MARKER
+        code:
+          ansible_host: "158.23.186.58"
+          ansible_user: code
+          ansible_ssh_private_key_file: "/home/management/setup_ci_cd/secrets/universal_key.pem"
+          ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+# ANSIBLE GENERATED MARKER
+

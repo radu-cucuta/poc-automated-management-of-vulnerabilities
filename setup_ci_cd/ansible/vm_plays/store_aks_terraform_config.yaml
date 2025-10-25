@@ -1,0 +1,43 @@
+- name: Store aks config locally
+  hosts: "{{ target_hosts }}"
+  become: false
+  tasks:
+    - name: Get the aks_config output from Terraform
+      command: terraform output -raw {{ tf_config_variable_name }}
+      args:
+        chdir: "{{ directory_terraform_config}}"
+      register: aks_config_output
+      failed_when: aks_config_output.rc != 0  # Ensure the command doesn't fail silently
+      changed_when: false 
+      
+    - name: Write aks_config to YAML file
+      copy:
+        content: "{{ aks_config_output.stdout }}"
+        dest: "{{ secrets_path }}/kubeconfigs/{{ tf_config_variable_name }}.yaml"
+        mode: '0644' 
+
+    - name: Base64 encode dev_aks_config.yaml to single-line output
+      shell: base64 -w 0 {{ tf_config_variable_name }}.yaml > {{ tf_config_variable_name }}.b64
+      args:
+        chdir: "{{ secrets_path }}/kubeconfigs"
+
+    - name: Get number of chars in the file
+      command: wc -c {{ tf_config_variable_name }}.b64
+      args:
+        chdir: "{{ secrets_path }}/kubeconfigs"
+      register: char_count
+
+    - name: Calculate half of the char count
+      set_fact:
+        half_chars: "{{ (char_count.stdout.split()[0] | int // 2) }}"
+
+    - name: half of the char count
+      debug:
+        msg: "{{half_chars}}"
+
+    - name: Split the file into two equal parts
+      shell: |
+        head -c {{ half_chars }} {{ tf_config_variable_name }}.b64 > {{ tf_config_variable_name }}.b641
+        tail -c +{{ half_chars | int + 1 }} {{ tf_config_variable_name }}.b64 > {{ tf_config_variable_name }}.b642
+      args:
+        chdir: "{{ secrets_path }}/kubeconfigs"

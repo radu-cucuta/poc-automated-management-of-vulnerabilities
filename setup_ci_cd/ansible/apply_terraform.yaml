@@ -1,0 +1,28 @@
+- name: Run Terraform and configure resources
+  hosts: "{{ target_hosts }}"
+  become: false
+  tasks:
+    - name: Initialize Terraform
+      command: terraform init
+      args:
+        chdir: "{{ directory_terraform_config}}"
+      changed_when: false
+
+    - name: Plan Terraform
+      command: terraform plan -out=backup.tfplan
+      args:
+        chdir: "{{ directory_terraform_config }}"
+      register: terraform_plan_output
+
+    - name: Show Terraform plan output
+      debug:
+        msg: "{{ terraform_plan_output.stdout }}"
+
+    - name: Run Terraform apply
+      command: terraform apply -auto-approve
+      args:
+        chdir: "{{ directory_terraform_config}}"
+      register: terraform_apply_output
+
+    
+

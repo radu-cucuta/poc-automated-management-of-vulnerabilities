@@ -1,0 +1,23 @@
+services:
+
+  mydependency-check-db:
+    restart: always
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    image: stefanneuhaus/dependencycheck-central-mysql:10.0.2
+    container_name: mydependency-check-db
+    networks:
+      - cicd-net
+    ports:
+      - "3306:3306"
+    volumes:
+      - dependency_check_data:/var/lib/mysql
+
+networks:
+  cicd-net:
+    name: cicd-network
+    external: true
+
+volumes:
+  dependency_check_data:

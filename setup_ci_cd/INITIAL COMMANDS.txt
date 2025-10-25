@@ -1,0 +1,10 @@
+cd setup_ci_cd
+find . -type f -name "*.sh" -exec chmod +x {} \;
+./run.sh
+cd ansible
+ANSIBLE_FORCE_COLOR=1 ansible-playbook -i inventory.yaml devsecops2.yaml | tee ./logs/devsecops2.log
+
+
+
+###AFTER CONFIGURE splunk, run this:
+ansible-playbook -i inventory.yaml update_splunk_fluentd.yaml

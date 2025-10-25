@@ -1,0 +1,18 @@
+- import_playbook: ./vm_plays/build_push_dockerfile.yaml
+  vars:
+   target_hosts: management
+   dockerfile_path: "{{ PATH_SETUP }}/setup_ci_cd/kubernetes_adds/splunk_log"
+   dockerfile_name: "Dockerfile"
+   image_name: "fluentd-splunk"
+   image_tag: "fluentd-splunk:latest"
+   docker_registry: "cicd.ddns.net:5002"
+   docker_username: "root"
+   docker_password: "Salut123"
+
+- import_playbook: ./k8s_plays/add_watch_to_aks.yaml
+  vars:
+   target_hosts: dev-cluster
+   dir_yml: "{{ PATH_SETUP }}/setup_ci_cd/kubernetes_adds/splunk_log"
+   registry: "cicd.ddns.net:5002"
+   username: "root"
+   password: "Salut123"

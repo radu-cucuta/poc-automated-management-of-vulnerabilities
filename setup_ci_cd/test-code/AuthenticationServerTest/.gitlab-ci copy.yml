@@ -1,0 +1,292 @@
+default:
+  image: docker:24.0.7
+  services:
+    - name: docker:24.0.7-dind
+
+variables:
+  TAG_LATEST: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:latest
+  TAG_COMMIT: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA
+  PROJECT_DIR: "./AuthenticationServerTest"
+  SONARQUBE_PROJECT_KEY: "root_test_AZDaCi3UlQY5T8iwOiao"
+
+stages:
+  # - detect_project_type
+  - build
+  - deploy
+  # - test
+  # - dependency-check
+  # - sonarqube
+
+# fiecare stage va incepe din $PROJECT_DIR
+# before_script:
+#   - cd $PROJECT_DIR
+#   - touch .env
+#   - echo 'export VAR_NAME="value"' >> .env
+#   - source .env
+
+# detect_project_type:
+#   stage: detect_project_type
+#   script:
+#     - ls
+#     - echo "Checking for project files..."
+#     - echo "PROJECT_TYPE=UNDETECTED" > ../.env
+
+#     # Detect .NET project files
+#     - if ls *.csproj 1> /dev/null 2>&1; then
+#       echo "C# project detected.";
+#       echo "PROJECT_TYPE=C#" > .env;
+#       fi
+
+#     # Detect PHP project files
+#     - if [ -f composer.json ]; then
+#       echo "PHP project detected.";
+#       echo "PROJECT_TYPE=PHP" > .env;
+#       fi
+
+#     # Detect Yii2 project files
+#     - if [ -f yii ] && [ -d config ] && [ -d web ]; then
+#       echo "Yii2 project detected.";
+#       echo "PROJECT_TYPE=YII2" > .env;
+#       fi
+
+#     # Source the environment file
+#     - source .env
+
+#     # Fail pipeline if not c#
+#     - if [ "$PROJECT_TYPE" != "C#" ] || [ "$PROJECT_TYPE" == "UNDETECTED" ]; then
+#       echo "Unsupported project type `:` $PROJECT_TYPE (Stopping pipeline...)";
+#       exit 1;
+#       fi
+
+#     # Continue for supported project types
+#     - echo "Detected project type `:` $PROJECT_TYPE"
+#   artifacts:
+#     reports:
+#       dotenv: $PROJECT_DIR/.env
+build-docker:
+  stage: build
+  needs: []
+  script:
+    - cd $PROJECT_DIR
+    # - if [ -f Dockerfile ]; then echo "Dockerfile exists."; else echo "ERROR; Dockerfile not found!" && exit 1; fi
+    - echo "Commit tag $TAG_COMMIT"
+    - echo "Latest tag $TAG_LATEST"
+    - echo "$CI_REGISTRY_PASSWORD"
+    - echo "$CI_REGISTRY"
+    - echo "$CI_REGISTRY_USER"
+    - echo "Salut123" | docker login $CI_REGISTRY -u root --password-stdin
+    - docker build -t $TAG_COMMIT -t $TAG_LATEST .
+    - docker history --no-trunc $TAG_COMMIT
+    - docker history --no-trunc $TAG_LATEST
+    - docker push $TAG_COMMIT
+    - docker push $TAG_LATEST
+# stage: build
+# needs: []
+# image:
+#   name: gcr.io/kaniko-project/executor:debug
+#   entrypoint: [""]
+# script:
+#   - cd $PROJECT_DIR
+#   - ls
+#   - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+#   - /kaniko/executor --context . --dockerfile Dockerfile --destination $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+
+# - dotnet restore $PROJECT_DIR
+# - dotnet build $PROJECT_DIR -c Release
+# - echo "localhost gitlab-registry" >> /etc/hosts
+# - docker build -t localhost:5001/root/test $PROJECT_DIR
+# - docker push localhost:5001/root/test
+# build-dotnet:
+#   image: mcr.microsoft.com/dotnet/sdk:8.0
+#   stage: build
+#   needs:
+#     - detect_project_type
+#   script:
+#     - echo "$PROJECT_TYPE"
+#     - if [ "$PROJECT_TYPE" != "C#" ]; then
+#       echo "Skipping build stage for unsupported project type ':' $PROJECT_TYPE";
+#       exit 0;
+#       fi
+#     - echo "Restoring dependencies"
+#     - dotnet restore # Restore NuGet packages
+#     - echo "Building the project"
+#     - dotnet build .
+
+# deploy:aks:
+#   stage: deploy
+#   image:
+#     name: bitnami/kubectl
+#     entrypoint: [""] # Avoid an error with sh which fails the job
+#   script:
+#     - cd $PROJECT_DIR
+#     - (cat $KUBE_CONFIG_FILE1 $KUBE_CONFIG_FILE2) | base64 -d > kubeconfig.yml
+#     - export KUBECONFIG=kubeconfig.yml
+#     - kubectl cluster-info
+#     # - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+#     - echo $TAG_LATEST
+#     - if ! kubectl get secret registry-secret >/dev/null 2>&1; then
+#       kubectl create secret docker-registry registry-secret --docker-server=cicd.ddns.net:5001 --docker-username=root --docker-password=Salut123;
+#       fi
+#     - kubectl delete deployment dotnet-auth-test --ignore-not-found
+#     - kubectl apply -f deployment.yml --force
+
+deploy-repo-manifests:
+  stage: deploy
+  script:
+    - apk add --no-cache git
+    - git --version
+    - git config --global user.email "gitlab_admin@example.com"
+    - git config --global user.name "Administrator"
+    - cd $PROJECT_DIR
+    - mkdir $PROJECT_DIR
+    - cd $PROJECT_DIR
+    - git init
+    - git remote add origin https://oauth2:$TARGET_OPS_REPO_PAT@cicd.ddns.net:8443/root/test.git
+    - git pull origin main --rebase || true
+    - git rm -rf dev/$PROJECT_DIR || true
+    - mkdir applications || true
+    - mkdir dev || true
+    - mkdir dev/$PROJECT_DIR || true
+    - cp -r ../deploy-configs/* ./dev/$PROJECT_DIR/
+    - rm -rf ./dev/$PROJECT_DIR/app
+    - cp ../deploy-configs/argocd-apps/* ./applications/
+    - cp ../deploy-configs/argocd-root-app/application.yaml .
+    - git branch -M main || true
+    - git add .
+    - ls
+    - |
+      if [ -z "$(git status --porcelain)" ]; then
+        echo "No changes detected, skipping deploy."
+        exit 0
+      else
+        echo "Changes detected, deploying..."
+        git commit -m "Deploying dev configs"
+        git push --set-upstream origin main --force
+      fi
+deploy-argocd:
+  stage: deploy
+  needs:
+    - deploy-repo-manifests
+  image:
+    name: bitnami/kubectl
+    entrypoint: [""] # Avoid an error with sh which fails the job
+  script:
+    - cd $PROJECT_DIR
+    - cat "$KUBE_CONFIG_FILE1" "$KUBE_CONFIG_FILE2" | base64 -d > kubeconfig.yaml
+    - export KUBECONFIG=kubeconfig.yaml
+    - kubectl apply -f ./deploy-configs/argocd-root-app/application.yaml
+  # artifacts:
+  #   paths:
+
+  #     - $PROJECT_DIR/bin/
+  #   expire_in: 1 hour
+  # it gives me too large archive artifact
+# unit-test-dotnet:
+#   stage: test
+
+#   image: mcr.microsoft.com/dotnet/sdk:8.0
+#   needs:
+#     - detect_project_type
+#   script:
+#     - echo "$PROJECT_TYPE"
+#     - if [ "$PROJECT_TYPE" != "C#" ]; then
+#       echo "Skipping build stage for unsupported project type ':' $PROJECT_TYPE";
+#       exit 0;
+#       fi
+#     - dotnet restore ./tests/
+#     - dotnet test ./tests/ --logger:"trx;LogFileName=test_results.trx;verbosity=detailed"
+#   artifacts:
+#     # artefactele vor fi uploadate chiar daca test-ul cade
+#     when: always
+#     paths:
+#       - $PROJECT_DIR/tests/TestResults/test_results.trx
+#     reports:
+#       # junit is specified under reports, and it indicates that the file test_results.trx is in JUnit XML format. GitLab will interpret the file and display test results in the GitLab UI in a more readable and structured format.
+#       junit: $PROJECT_DIR/tests/TestResults/test_results.trx
+# dependency-check:
+#   stage: dependency-check
+#   image:
+#     name: owasp/dependency-check
+#     entrypoint: [""]
+#   cache:
+#     key: $CI_COMMIT_REF_SLUG
+#     paths:
+#       - vendor/
+#   needs: []
+#   script:
+#     # - ls
+#     # - cd $PROJECT_DIR
+#     - wget https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.0.31/mysql-connector-j-8.0.31.jar
+#     - cp mysql-connector-j-8.0.31.jar /usr/share/dependency-check/lib/
+#     - /usr/share/dependency-check/bin/dependency-check.sh --log log.txt  --connectionString "jdbc:mysql://localhost:3306/dependencycheck"  --dbDriverName com.mysql.jdbc.Driver --dbUser dc --dbPassword dc --format HTML --format JSON  --project test --prettyPrint --out . --scan . --enableExperimental  --noupdate
+#     # - ls
+#   artifacts:
+#     when: always
+#     paths:
+#       - $PROJECT_DIR/dependency-check-report.html
+#       - $PROJECT_DIR/dependency-check-report.json
+#       - $PROJECT_DIR/log.txt
+#     expire_in: 1 day
+# #$PROJECT_DIR/
+# #     when: always
+# # expire_in: 1 day
+
+# sonarqube-all:
+#   stage: sonarqube
+#   image: sonarsource/sonar-scanner-cli:latest
+#   dependencies:
+#     - dependency-check
+#     - detect_project_type
+#   script:
+#     - if [ "$PROJECT_TYPE" == "C#" ]; then
+#       echo "Skipping build stage for unsupported project type ':' $PROJECT_TYPE";
+#       exit 0;
+#       fi
+#     # de pus -X la linia de mai jos pentru debug
+#     - sonar-scanner -Dsonar.qualitygate.wait=true -Dsonar.projectKey=$SONARQUBE_PROJECT_KEY -Dsonar.sources=. -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.login=$SONAR_TOKEN
+#   # allow_failure: true
+#   artifacts:
+#     paths:
+#       - $PROJECT_DIR/scannerwork/report-task.txt
+#     expire_in: 1 day
+
+# sonarqube-dotnet:
+#   image: mcr.microsoft.com/dotnet/sdk:8.0
+#   stage: sonarqube
+#   # variables:
+#   #   SONAR_USER_HOME: "$PROJECT_DIR/.sonar" # Defines the location of the analysis task cache
+#   #GIT_DEPTH: "0" # Tells git to fetch all the branches of the project, required by the analysis task
+#   dependencies:
+#     - dependency-check
+#     - detect_project_type
+#     - build-dotnet
+#   before_script:
+#     - cd $PROJECT_DIR
+#     - touch .env
+#     - source .env
+#     - if [ "$PROJECT_TYPE" != "C#" ]; then
+#       echo "Skipping build stage for unsupported project type ':' $PROJECT_TYPE";
+#       exit 0;
+#       fi
+#     - apt-get update -y
+#     - apt-get install -y openjdk-17-jre
+#   script:
+#     - dotnet tool install --global dotnet-sonarscanner # --version $SONAR_SCANNER_VERSION
+#     - export PATH="$PATH:/root/.dotnet/tools"
+#     # - ls
+#     # - cd $PROJECT_DIR
+#     # - ls
+#     - dotnet sonarscanner begin /k:$SONARQUBE_PROJECT_KEY  /d:sonar.host.url=$SONAR_HOST_URL /d:sonar.login=$SONAR_TOKEN /d:sonar.dependencyCheck.reportPath=dependency-check-report.json /d:sonar.qualitygate.wait=true /d:sonar.test.inclusions="**/*.*" /d:sonar.test.exclusions="**/bin/**/*,**/obj/**/*" /d:sonar.verbose=true /d:sonar.scm.disabled=true
+#     - dotnet clean
+#     - dotnet build AuthenticationServerTest.sln #./$PROJECT_DIR
+#     - ls
+#     - dotnet sonarscanner end /d:sonar.login=$SONAR_TOKEN
+#   #   allow_failure: false
+#   # # Cache SonarQube Scanner to speed up builds
+#   cache:
+#     key: "${CI_JOB_NAME}"
+#     paths:
+#       - $PROJECT_DIR/.sonar/cache
+# #### dependencies KEY is used for taking all artifcats from a job to another
+# #### needs KEY is used ONLY to pass job over a stage or not
+# #### both dependencies and needs key are awaiting keys

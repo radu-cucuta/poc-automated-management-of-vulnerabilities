@@ -1,0 +1,11 @@
+stages:
+  - trigger_auth_server
+
+trigger_auth_server:
+  stage: trigger_auth_server
+  only:
+    - auth_server
+  trigger:
+    include: AuthenticationServerTest/.gitlab-ci.yml
+
+    # strategy: depend

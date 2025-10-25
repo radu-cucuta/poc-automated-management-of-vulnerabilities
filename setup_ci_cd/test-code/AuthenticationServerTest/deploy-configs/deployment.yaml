@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dotnet-auth-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dotnet-auth-test
+  template:
+    metadata:
+      labels:
+        app: dotnet-auth-test
+    spec:
+      containers:
+        - name: dotnet-auth-test
+          image: cicd.ddns.net:5001/root/test/auth_server:latest # Replace with your image
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: DOTNET_RUNNING_IN_CONTAINER
+              value: "true"
+      imagePullSecrets:
+        - name: registry-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dotnet-api-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: dotnet-auth-test
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080

@@ -1,0 +1,3 @@
+- import_playbook: ./vm_plays/get_current_ip.yml
+- import_playbook: ./vm_plays/install_terraform.yml
+- import_playbook: ./vm_plays/install_azure_cli.yml

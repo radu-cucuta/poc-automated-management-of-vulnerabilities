@@ -1,0 +1,28 @@
+- name: Test for application availability 
+  hosts: "{{ target_hosts }}"
+  gather_facts: no
+  tasks:
+
+    - name: Wait for application to start
+      block:
+        - name: Check if port is open
+          uri:
+            url: "{{ url }}"
+            method: GET
+            status_code: 200
+            validate_certs: no  
+          register: result
+          ignore_errors: yes
+          retries: 2000
+          delay: 10
+          until: result.status == 200
+
+        - name: Application is up
+          debug:
+            msg: "✅ Application is running on {{ url }}!"
+
+      rescue:
+        - name: Print waiting message
+          debug:
+            msg: "⏳ Application not available yet... retrying every 10 seconds"
+          failed_when: false

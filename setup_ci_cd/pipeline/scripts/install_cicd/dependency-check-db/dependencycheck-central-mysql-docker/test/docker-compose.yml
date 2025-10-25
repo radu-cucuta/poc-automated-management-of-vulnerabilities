@@ -1,0 +1,12 @@
+services:
+  test-mydependency:
+    build: .
+
+    networks:
+      - cicd-net
+    command: >
+      --log logfile.log --dbDriverName "org.mysql.jdbc" --connectionString 'jdbc:mysql://mydependency-check-db:3306/dependencycheck?user=dc&password=dc' --format HTML --format JSON --project test --prettyPrint --out . --scan . --enableExperimental --noupdate; 
+networks:
+  cicd-net:
+    name: cicd-network
+    external: true

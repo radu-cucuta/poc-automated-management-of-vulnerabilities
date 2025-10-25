@@ -1,0 +1,98 @@
+---
+- name: Add argo cd in kubernetes dev cluster
+  hosts: "{{target_hosts}}"
+  environment:
+    KUBECONFIG: "{{ kubeconfigs[inventory_hostname] }}"
+  tasks:
+    - name: Ensure kubectl is installed
+      command: kubectl version --client
+      register: kubectl_check
+      ignore_errors: true
+
+    - name: Fail if kubectl is not installed
+      fail:
+        msg: "kubectl is not installed. Please install kubectl before running this playbook."
+      when: kubectl_check.rc != 0
+
+    - name: Create ArgoCD namespace
+      command: kubectl create namespace argocd
+      register: ns_result
+      failed_when: ns_result.rc != 0 and "AlreadyExists" not in ns_result.stderr
+      changed_when: "'created' in ns_result.stdout"
+
+    - name: Deploy ArgoCD using manifests
+      command: kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+      register: argo_apply
+      changed_when: "'configured' in argo_apply.stdout or 'created' in argo_apply.stdout"
+
+    - name: Print ArgoCD deployment result
+      debug:
+        msg: "{{ argo_apply.stdout }}"
+
+    - name: Deploy ArgoCD updater from registry
+      command: kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj-labs/argocd-image-updater/master/manifests/install.yaml
+      register: argo_apply_updater
+      changed_when: "'configured' in argo_apply_updater.stdout or 'created' in argo_apply_updater.stdout"
+
+    - name: Print ArgoCD updater from registry deployment result
+      debug:
+        msg: "{{ argo_apply_updater.stdout }}"
+
+    - name: Wait for ArgoCD server to be ready
+      shell: kubectl wait --namespace argocd --for=condition=available --timeout=180s deploy/argocd-server
+      register: wait_result
+      changed_when: false
+      ignore_errors: true
+
+    - name: Port-forward ArgoCD service from 443 to 8080
+      shell: "nohup kubectl port-forward svc/argocd-server -n argocd 8080:443 > /dev/null 2>&1 &"
+      async: 0
+      poll: 0
+      changed_when: true
+
+    - name: Kubectl get argo initial
+      shell: kubectl get secret argocd-initial-admin-secret -n argocd -o yaml | grep password | cut -d ":" -f2 | tr -d ' ' | base64 -d
+      register: argo_initial
+
+    - name: Print argo_initial
+      debug:
+        msg: "Argo Initial: {{ argo_initial.stdout }}"
+
+    - name: Apply Argo CD Git repo access secret
+      shell: |
+        kubectl apply -f {{ secrets_path }}/kube-secrets/git-ops-secret.yaml
+
+    - name: Create argocd-registry-secret using kubectl for ARGOCD-UPDATER
+      shell: |
+        kubectl create secret docker-registry argocd-registry-secret \
+          --docker-server=cicd.ddns.net:5001 \
+          --docker-username="{{ docker_username }}" \
+          --docker-password="{{ docker_password }}" \
+          --namespace=argocd
+      failed_when: false
+
+    - name: Create registry-secret using kubectl for DEFAULT-NAMESPACE
+      ansible.builtin.shell: |
+        kubectl create secret docker-registry registry-secret \
+          --docker-server=cicd.ddns.net:5001 \
+          --docker-username="{{ docker_username }}" \
+          --docker-password="{{ docker_password }}"
+      failed_when: false
+
+
+
+# kubectl create secret generic argocd-gitops-credentials \
+#   --namespace=argocd \
+#   --from-literal=username=cm9vdA== \
+#   --from-literal=password=U2FsdXQxMjM=
+
+  # kubectl create secret docker-registry argocd-registry-secret 
+  # --docker-server=cicd.ddns.net:5001 
+  # --docker-username= {{docker_username}} 
+  # --docker-password= {{docker_password}} 
+  # --namespace=argocd
+
+  # kubectl create secret docker-registry registry-secret \
+  # --docker-server=cicd.ddns.net:5001 \
+  # --docker-username=root \
+  # --docker-password=Salut123

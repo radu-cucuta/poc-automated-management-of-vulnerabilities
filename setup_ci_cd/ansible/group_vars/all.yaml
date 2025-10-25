@@ -1,0 +1,8 @@
+PATH_SETUP: "/home/management"
+PATH_SETUP_TOOLS: "/home/ubuntu-tools"
+secrets_path: "{{ PATH_SETUP }}/setup_ci_cd/secrets"
+
+kubeconfigs:
+  dev-cluster: "{{ PATH_SETUP }}/setup_ci_cd/secrets/kubeconfigs/dev_aks_config.yaml"
+  test-cluster: "{{ PATH_SETUP }}/setup_ci_cd/secrets/kubeconfigs/test_aks_config.yaml"
+  prod-cluster: "{{ PATH_SETUP }}/setup_ci_cd/secrets/kubeconfigs/prod_aks_config.yaml"

@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: myapp-argo-application
+  namespace: argocd
+  annotations:
+    argocd-image-updater.argoproj.io/image-list: myalias=cicd.ddns.net:5001/root/test/auth_server
+    argocd-image-updater.argoproj.io/myalias.update-strategy: newest-build
+    argocd-image-updater.argoproj.io/myalias.pull-secret: pullsecret:argocd/argocd-registry-secret
+spec:
+  project: default
+
+  source:
+    repoURL: https://cicd.ddns.net:8443/root/test.git
+    targetRevision: HEAD
+    path: dev/AuthenticationServerTest
+    # directory:
+    #   recurse: true
+    kustomize:
+      namePrefix: myapp-
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "default"
+
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+
+    automated:
+      selfHeal: true
+      prune: true

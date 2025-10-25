@@ -1,0 +1,5 @@
+kubeconfigs:
+  # management: "/etc/kubernetes/admin.conf"
+  dev: "../../../secrets/kubeconfigs/dev-cluster.conf"
+  # test: "/etc/kubernetes/admin.conf"
+  # prod: "/etc/kubernetes/admin.conf"

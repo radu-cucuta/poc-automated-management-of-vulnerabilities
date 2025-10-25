@@ -1,0 +1,36 @@
+---
+- name: Add and Update Helm Repository Nuclei
+  hosts: "{{target_hosts}}"
+  environment:
+    KUBECONFIG: "{{ kubeconfigs[inventory_hostname] }}"
+  tasks:
+
+    - name: Ensure Helm is installed
+      command: helm version
+      register: helm_check
+      failed_when: false
+      changed_when: false
+
+    - name: Fail if Helm is not installed
+      fail:
+        msg: "Helm is not installed. Please install Helm before running this playbook."
+      when: helm_check.rc != 0
+
+    - name: Clone the Nuclei repository
+      git:
+        repo: 'https://github.com/projectdiscovery/nuclei.git'
+        dest: '{{ dest_path_repos }}/nuclei'
+        clone: yes
+        update: no
+
+    - name: Create namespace if it does not exist
+      command: kubectl create namespace nuclei
+      register: ns_create
+      failed_when: ns_create.rc != 0 and 'AlreadyExists' not in ns_create.stderr
+      ignore_errors: yes
+
+    - name: Install nuclei
+      command: helm upgrade --install nuclei . -f values.yaml --namespace nuclei
+      args:
+        chdir: '{{ dest_path_repos }}/nuclei/helm'
+      

@@ -1,0 +1,19 @@
+- name: Copy files on VM
+  hosts: "{{ target_hosts }}"
+  tasks:
+    - name: Install rsync (if not installed)
+      ansible.builtin.apt:
+        name: rsync
+        state: present
+      become: yes
+
+    - name: Copy pipeline directory using rsync
+      ansible.builtin.synchronize:
+        src: "{{ source_path }}/"
+        dest: "{{ destination_path }}/"
+        archive: yes
+        compress: yes
+        delete: yes
+      delegate_to: localhost  # Synchronization happens from the control machine
+      vars:
+        ansible_ssh_private_key_file: "{{ secrets_path }}/universal_key.pem"

@@ -1,0 +1,39 @@
+---
+- name: Install Latest Helm via APT
+  hosts: "{{ target_hosts }}"
+  become: yes
+  tasks:
+    - name: Check if Helm GPG key is already added
+      stat:
+        path: /usr/share/keyrings/helm.gpg
+      register: helm_gpg
+
+    - name: Add Helm GPG key
+      shell: |
+        curl -fsSL https://baltocdn.com/helm/signing.asc | sudo gpg --dearmor -o /usr/share/keyrings/helm.gpg
+      when: not helm_gpg.stat.exists 
+
+    - name: Add Helm APT repository
+      shell: |
+        echo "deb [signed-by=/usr/share/keyrings/helm.gpg] https://baltocdn.com/helm/stable/debian/ all main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
+      when: not helm_gpg.stat.exists
+      
+    - name: Update APT cache
+      apt:
+        update_cache: yes
+
+    - name: Install Helm
+      apt:
+        name: helm
+        state: latest
+
+    - name: Verify Helm Installation
+      command: "helm version"
+      register: helm_version
+      changed_when: false
+
+    - name: Print Helm Version
+      debug:
+        msg: "{{ helm_version.stdout }}"
+
+    

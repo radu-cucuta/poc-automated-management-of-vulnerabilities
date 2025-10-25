@@ -1,0 +1,59 @@
+---
+- name: Add and Update Helm Repository DataDog
+  hosts: "{{target_hosts}}"
+  environment:
+    KUBECONFIG: "{{ kubeconfigs[inventory_hostname] }}"
+  tasks:
+
+    - name: Ensure Helm is installed
+      command: helm version
+      register: helm_check
+      failed_when: false
+      changed_when: false
+
+    - name: Fail if Helm is not installed
+      fail:
+        msg: "Helm is not installed. Please install Helm before running this playbook."
+      when: helm_check.rc != 0
+
+    
+
+    - name: Add Datadog Helm Repository
+      command: helm repo add datadog https://helm.datadoghq.com
+      register: helm_add
+      changed_when: "'has been added' in helm_add.stdout"
+
+    - name: Update Helm Repositories
+      command: helm repo update
+      register: helm_update
+      changed_when: "'Hang tight' in helm_update.stdout"
+
+    - name: Check if registry secret datadog exists
+      command: kubectl get secret datadog-secret --namespace datadog
+      register: secret_check_datadog
+      ignore_errors: yes
+
+    - name: Create namespace
+      command: kubectl create namespace datadog
+      register: ns_result
+      failed_when: ns_result.rc != 0 and "AlreadyExists" not in ns_result.stderr
+      changed_when: "'created' in ns_result.stdout"
+
+
+    - name: Datadog Secret
+      command: kubectl create secret generic datadog-secret --from-literal api-key="{{ API_KEY }}" --namespace datadog 
+      when: secret_check_datadog.rc != 0
+    
+    
+    
+    - name: INSTALL Datadog Agent
+      command: helm install datadog-agent -f {{ DATADOG_AGENT_PATH }} datadog/datadog --namespace datadog
+      when: ns_result
+
+    - name: Verify Datadog Agent Pods
+      command: kubectl get pods -n datadog
+      register: pod_status
+      changed_when: false
+
+    - debug:
+        msg: "{{ pod_status.stdout_lines }}"

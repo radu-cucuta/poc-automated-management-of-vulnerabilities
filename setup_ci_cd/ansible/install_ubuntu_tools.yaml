@@ -1,0 +1,44 @@
+- name: Copy and run everything on ubuntu-tools VM
+  hosts: "{{ target_hosts }}"
+  vars:
+    source_path: "~/setup_ci_cd/pipeline"
+    destination_path: "~/pipeline"
+  tasks:
+    - name: Install rsync (if not installed)
+      ansible.builtin.apt:
+        name: rsync
+        state: present
+      become: yes
+
+    - name: Copy pipeline directory using rsync
+      ansible.builtin.synchronize:
+        src: "{{ source_path }}/"
+        dest: "{{ destination_path }}/"
+        archive: yes
+        compress: yes
+        delete: yes
+      delegate_to: localhost  # Synchronization happens from the control machine
+      vars:
+        ansible_ssh_private_key_file: "{{ secrets_path }}/universal_key.pem"
+
+    - name: Change permissions for all .sh files
+      ansible.builtin.find:
+        paths: "{{ destination_path }}"
+        patterns: "*.sh"
+        recurse: yes
+      register: scripts
+
+    - name: Set execute permissions on .sh files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        mode: "0755"
+      loop: "{{ scripts.files }}"
+
+    - name: Run install-all.sh script
+      ansible.builtin.shell:
+        cmd: "cd {{ destination_path }}/scripts && sudo ./install-all.sh > {{ destination_path }}/install_all_output.log 2>&1"
+      register: install_all_output
+
+    - name: Display the output of the install-all.sh script
+      ansible.builtin.debug:
+        msg: "{{ install_all_output.stdout }}"

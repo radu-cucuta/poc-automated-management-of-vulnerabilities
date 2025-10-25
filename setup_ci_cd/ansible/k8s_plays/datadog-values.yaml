@@ -1,0 +1,13 @@
+registry: "datadoghq.azurecr.io"
+datadog:
+  kubelet:
+    tlsVerify: false
+  apiKeyExistingSecret: "datadog-secret"
+  site: "datadoghq.eu"
+  logs:
+    enabled: true
+    containerCollectAll: true
+  serviceMonitoring:
+    enabled: true
+  networkMonitoring:
+    enabled: true

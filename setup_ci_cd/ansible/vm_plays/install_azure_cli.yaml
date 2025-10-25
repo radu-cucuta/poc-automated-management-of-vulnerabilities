@@ -1,0 +1,29 @@
+- name: Install Azure CLI and Login
+  hosts: "{{ target_hosts }}"  # Change this to your target host group
+  become: yes               # Run as sudo
+  tasks:
+    - name: Check if Azure CLI is already installed
+      command: az --version
+      register: az_version_check
+      changed_when: false
+      ignore_errors: true  # Ignore error if `az` command is not found
+
+    - name: Wait for apt lock to be released
+      shell: |
+        while fuser /var/lib/apt/lists/lock >/dev/null 2>&1; do
+          echo "Waiting for apt lock..."
+          sleep 5
+        done
+      changed_when: false
+
+    - name: Download and Install Azure CLI
+      shell: "curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash"
+      args:
+        executable: /bin/bash
+      when: az_version_check.rc != 0
+      register: az_install
+      retries: 10
+      delay: 10
+      until: az_install.rc == 0
+
+    

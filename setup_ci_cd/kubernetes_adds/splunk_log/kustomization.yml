@@ -1,0 +1,34 @@
+# kustomization.yaml
+
+resources:
+  - fluentd-sa.yaml
+  # - fluentd-sa-kube.yaml
+  - fluentd-cr.yaml
+  - fluentd-crb.yaml
+  - fluentd-daemonset.yml
+  # - fluentd-daemonset-kube-system.yml
+
+# # Optionally, you can specify a namespace
+# namespace: mynamespace
+
+# # Customize specific fields in the resources
+# namePrefix: prod-
+
+# # Patches for customizing resources
+# patchesStrategicMerge:
+#   - patch.yaml
+
+# # ConfigMap generation from files
+# configMapGenerator:
+#   - name: my-configmap
+#     files:
+#       - config-file.properties
+
+# # Secret generation from files (optional)
+# secretGenerator:
+#   - name: my-secret
+#     files:
+#       - secret-file.txt
+
+# # Customize deployment with replicas
+# replicas: 3

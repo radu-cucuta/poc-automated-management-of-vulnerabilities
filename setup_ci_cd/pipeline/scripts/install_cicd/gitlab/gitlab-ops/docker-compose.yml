@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  gitlab_db_ops:
+    image: postgres:latest
+    restart: always
+    container_name: gitlab_db_ops
+    networks:
+      - cicd-net
+    environment:
+      POSTGRES_USER: gitlab
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: gitlab_production
+    volumes:
+      - pg_gitlab_db_ops:/var/lib/postgresql
+      - pg_gitlab_db_data_ops:/var/lib/postgresql/data
+  gitlab-ops:
+    image: 'gitlab/gitlab-ce:17.9.1-ce.0'
+    restart: always
+    hostname: gitlab-ops
+    container_name: gitlab-ops
+    # depends_on:
+    #   - gitlab-registry
+    environment:
+      DB_ADAPTER: postgresql
+      DB_HOST: gitlab_db_ops
+      DB_PORT: 5432
+      DB_USER: gitlab
+      DB_PASS: password
+      DB_NAME: gitlab_production
+      # GITLAB_ROOT_PASSWORD: 'radu'
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'https://cicd.ddns.net:8443'
+        gitlab_rails['allowed_hosts'] = ['cicd.ddns.net', 'localhost', '127.0.0.1']
+        nginx['client_max_body_size'] = '5000m'
+        nginx['enable'] = true
+        nginx['listen_port'] = 443
+        nginx['redirect_http_to_https'] = true
+        nginx['ssl_certificate'] = "/etc/gitlab/ssl/gitlab.crt"
+        nginx['ssl_certificate_key'] = "/etc/gitlab/ssl/gitlab.key"
+        nginx['redirect_http_to_https'] = true
+        nginx['logrotate_frequency'] = "weekly"
+        nginx['logrotate_rotate'] = 52
+        nginx['logrotate_compress'] = "compress"
+        nginx['logrotate_method'] = "copytruncate"
+        nginx['logrotate_delaycompress'] = "delaycompress"
+        logging['logrotate_frequency'] = "weekly"
+        logging['logrotate_rotate'] = 52
+        logging['logrotate_compress'] = "compress"
+        logging['logrotate_method'] = "copytruncate"
+        logging['logrotate_delaycompress'] = "delaycompress"
+
+    ports:
+      - '8443:443'
+    volumes:
+      - gitlab-config-ops:/etc/gitlab
+      - gitlab-logs-ops:/var/log/gitlab
+      - gitlab-data-ops:/var/opt/gitlab
+      - /etc/letsencrypt/live/cicd.ddns.net/privkey.pem:/etc/gitlab/ssl/gitlab.key
+      - /etc/letsencrypt/live/cicd.ddns.net/full.pem:/etc/gitlab/ssl/gitlab.crt
+
+    networks:
+      - cicd-net
+networks:
+  cicd-net:
+    name: cicd-network
+    external: true
+
+volumes:
+  gitlab-config-ops:
+  gitlab-logs-ops:
+  gitlab-data-ops:
+  pg_gitlab_db_ops:
+  pg_gitlab_db_data_ops:
+
+

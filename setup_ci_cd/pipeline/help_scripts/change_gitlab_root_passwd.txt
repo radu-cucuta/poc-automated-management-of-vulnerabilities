@@ -1,0 +1,24 @@
+
+#1
+sudo docker container exec -it gitlab /bin/bash
+#2
+gitlab-rake "gitlab:password:reset"
+#3
+ username and password on prompt
+
+
+####################################
+gitlab-rake "gitlab:password:reset"
+
+Enter username: root 
+Enter password: 
+Confirm password: 
+Password successfully updated for user with username root.
+#######################
+
+#4
+exit
+
+
+### Show initial passwd gitlab-ops root
+(sudo docker container exec -it gitlab-ops  cat /etc/gitlab/initial_root_password) | grep Password:

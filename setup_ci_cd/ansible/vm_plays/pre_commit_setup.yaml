@@ -1,0 +1,30 @@
+
+- name: Setup pre-commit hooks on a Linux machine
+  hosts: "{{ target_hosts }}"
+  become: true
+  tasks:
+    - name: Ensure virtualenv is installed
+      apt:
+        name: python3-venv
+        state: present
+        update_cache: yes
+
+    - name: Create virtual environment for pre-commit
+      command: python3 -m venv ~/.pre-commit-venv
+      args:
+        creates: ~/.pre-commit-venv
+
+    - name: Install pre-commit in virtual environment
+      command: ~/.pre-commit-venv/bin/pip install pre-commit
+
+
+    - name: Install pre-commit hooks
+      command: ~/.pre-commit-venv/bin/pre-commit install
+      args:
+        chdir: "{{ CODE_DIR }}"
+
+    - name: Run pre-commit hooks on all files
+      command: ~/.pre-commit-venv/bin/pre-commit run --all-files
+      args:
+        chdir: "{{ CODE_DIR }}"
+      failed_when: false

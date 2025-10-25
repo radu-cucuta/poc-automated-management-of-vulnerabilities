@@ -1,0 +1,157 @@
+version: '3.8'
+
+services:
+  redis:
+    restart: always
+    image: redis:6.2
+    command:
+      - --loglevel warning
+    volumes:
+      - redis-data:/data:Z
+    networks:
+      - cicd-net
+  gitlab_db:
+    image: postgres:latest
+    restart: always
+    container_name: gitlab_db
+    networks:
+      - cicd-net
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar
+      POSTGRES_DB: sonar
+    volumes:
+      - pg_gitlab_db:/var/lib/postgresql
+      - pg_gitlab_db_data:/var/lib/postgresql/data
+  aks-registry:
+    restart: always
+    container_name: aks-registry
+    hostname: aks-registry
+    image: registry:latest
+    ports:
+      - '5002:5000'
+    volumes:
+      - aks-registry-data:/var/lib/registry
+      - /etc/letsencrypt/live/cicd.ddns.net/privkey.pem:/certs/nginx.key
+      - /etc/letsencrypt/live/cicd.ddns.net/fullchain.pem:/certs/nginx.crt
+      - /etc/docker/registry/htpasswd:/auth/htpasswd
+    environment:
+      - REGISTRY_HTTP_TLS_CERTIFICATE=/certs/nginx.crt
+      - REGISTRY_HTTP_TLS_KEY=/certs/nginx.key
+      - REGISTRY_LOG_LEVEL=debug
+      - REGISTRY_AUTH=htpasswd # Enable authentication
+      - REGISTRY_AUTH_HTPASSWD_REALM="Registry Realm"
+      - REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd
+    networks:
+      - cicd-net
+  gitlab-registry:
+    restart: always
+    container_name: gitlab-registry
+    hostname: gitlab-registry
+    image: registry:2
+    ports:
+      - '5001:5000'
+    volumes:
+      - registry-data:/var/lib/registry
+      - ./certs/certs_registry/gitlab-registry.crt:/certs/gitlab-registry.crt
+      - /etc/letsencrypt/live/cicd.ddns.net/privkey.pem:/certs/nginx.key
+      - /etc/letsencrypt/live/cicd.ddns.net/fullchain.pem:/certs/nginx.crt
+      # external_links:
+      # - "gitlab:gitlab.example.com"
+    environment:
+      - REGISTRY_HTTP_TLS_CERTIFICATE=/certs/nginx.crt
+      - REGISTRY_HTTP_TLS_KEY=/certs/nginx.key
+      - REGISTRY_LOG_LEVEL=debug
+      - REGISTRY_AUTH_TOKEN_REALM=https://cicd.ddns.net/jwt/auth
+      - REGISTRY_AUTH_TOKEN_SERVICE=container_registry
+      - REGISTRY_AUTH_TOKEN_ISSUER=omnibus-gitlab-issuer
+      - REGISTRY_AUTH_TOKEN_ROOTCERTBUNDLE=/certs/gitlab-registry.crt
+      - REGISTRY_STORAGE_DELETE_ENABLED=true
+      - OTEL_TRACES_EXPORTER=none
+    networks:
+      - cicd-net
+  gitlab:
+    image: 'gitlab/gitlab-ce:latest'
+    restart: always
+    hostname: gitlab
+    container_name: gitlab
+    depends_on:
+      - gitlab-registry
+    environment:
+      DB_ADAPTER: postgresql
+      DB_HOST: gitlab_db
+      DB_PORT: 5432
+      DB_USER: gitlab
+      DB_PASS: password
+      DB_NAME: gitlab_production
+
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      # GITLAB_ROOT_PASSWORD: 'radu'
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost'
+        registry_external_url 'https://cicd.ddns.net:5001'
+        gitlab_rails['registry_enabled'] = true
+        gitlab_rails['registry_host'] = 'cicd.ddns.net'
+        gitlab_rails['registry_port'] = 5001
+        gitlab_rails['registry_path'] = '/var/lib/registry'
+        gitlab_rails['registry_api_url'] = 'https://gitlab-registry:5000'
+      #  gitlab_rails['internal_api_url'] = 'http://gitlab'
+      #  registry['registry_api_url'] = "http://localhost:5001"
+      #  registry['registry_http_addr'] = "localhost:5001"
+      #  gitlab_rails['registry_maximum_blob_size'] = 5368709120  # 5120MB
+      #  nginx['client_max_body_size'] = '5000m'
+      # registry_external_url 'http://localhost:5001'
+
+      # environment:
+      #   GITLAB_OMNIBUS_CONFIG: |
+      #     external_url 'https://${HOSTNAME}'
+      #     letsencrypt['enable'] = true
+      #     letsencrypt['auto_renew'] = true
+      #     letsencrypt['contact_emails'] = ['your-email@put.your.host.here.com']
+      #     letsencrypt['auto_renew_hour'] = "12"
+      #     letsencrypt['auto_renew_minute'] = "30"
+      #     letsencrypt['auto_renew_day_of_month'] = "*/7"
+      # ports:
+      # - '65022:22'
+      # - '80:80'
+    volumes:
+      - gitlab-config:/etc/gitlab
+      - gitlab-logs:/var/log/gitlab
+      - gitlab-data:/var/opt/gitlab
+    networks:
+      - cicd-net
+  gitlab-runner:
+    image: gitlab/gitlab-runner:alpine
+    restart: always
+    depends_on:
+      gitlab:
+        condition: service_healthy
+    deploy:
+      mode: replicated
+      replicas: 4
+    network_mode: host
+    # networks:
+    #   - cicd-net
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # - gitlab-runner-config:/etc/gitlab-runner
+      # command: register --non-interactive --url https://192.168.0.104:10443/ci/ --registration-token 8972991abf527318223e --executor docker --docker-image python:2.7
+      # extra_hosts:
+      #   - "localhost:gitlab"
+networks:
+  cicd-net:
+    name: cicd-network
+
+volumes:
+  gitlab-config:
+  gitlab-logs:
+  gitlab-data:
+  registry-data:
+  aks-registry-data:
+  postgresql-data:
+  redis-data:
+  pg_gitlab_db:
+  pg_gitlab_db_data:
+
+

@@ -1,0 +1,16 @@
+- name: Get localhost IP and write to file
+  hosts: "{{ target_hosts }}"
+  gather_facts: yes
+  tasks:
+    - name: Get IP address of localhost
+      set_fact:
+        local_ip: "{{ ansible_default_ipv4.address }}"
+
+    - name: Write IP to file
+      copy: 
+        content: "{{ local_ip }}"
+        dest: "/tmp/local_ip.txt"
+
+    - name: Show IP in output
+      debug:
+        msg: "Localhost IP is {{ local_ip }}"

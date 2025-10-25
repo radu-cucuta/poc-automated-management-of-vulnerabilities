@@ -1,0 +1,24 @@
+kubectl get secret argocd-initial-admin-secret -n argocd -o yaml | grep password | cut -d ":" -f2 | tr -d ' ' | base64 -d
+kubectl get secret --namespace metrics grafana -o jsonpath="{.data.admin-password}" | base64 --decode 
+kubectl get secret admin -n kubernetes-dashboard -o jsonpath="{.data.token}" | base64 -d
+kubectl port-forward svc/argocd-server -n argocd 8100:443
+export KUBECONFIG=/home/management/setup_ci_cd/secrets/kubeconfigs/dev_aks_config.yaml
+kubectl port-forward svc/falco-falcosidekick-ui -nfalco 2802:2802
+
+
+
+#SUDO/NOSUDO
+git clone https://github.com/magicmonty/bash-git-prompt.git ~/.bash-git-prompt --depth=1
+if [ -f "$HOME/.bash-git-prompt/gitprompt.sh" ]; then
+  GIT_PROMPT_ONLY_IN_REPO=1
+  source "$HOME/.bash-git-prompt/gitprompt.sh"
+fi
+source ~/.bashrc
+
+
+kubectl port-forward svc/argocd-server -n argocd 8100:443 (admin:Salut123)
+kubectl port-forward svc/falco-falcosidekick-ui -nfalco 8200:2802  (admin:admin)
+kubectl -n kubernetes-dashboard port-forward svc/kubernetes-dashboard-kong-proxy 8300:443  (token)
+kubectl get secret admin -n kubernetes-dashboard -o jsonpath="{.data.token}" | base64 -d
+kubectl port-forward svc/grafana -n metrics 8400:80 (admin:Salut123)
+kubectl port-forward svc/prometheus-server -n metrics 8500:80

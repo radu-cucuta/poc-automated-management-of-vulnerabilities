@@ -1,0 +1,49 @@
+- name: Secure the site with Letsencrypt
+  hosts: "{{ target_hosts }}"
+  become: true
+  vars:
+    webroot_path: '/var/www/html' 
+    certbot_source_directory: /usr/local/certbot-src
+    certbot_executable_path: "{{ certbot_source_directory }}/venv/bin/certbot"
+  tasks:
+
+    - name: Check if the full.pem exists
+      stat:
+        path: "/etc/letsencrypt/live/cicd.ddns.net/full.pem"
+      register: file_stat
+
+    - name: Skip tasks if the file exists
+      meta: end_play
+      when: file_stat.stat.exists  # Ends the play if the file exists
+
+
+    - name: Create certbot in virtual environment
+      ansible.builtin.command: python3 tools/venv.py
+      args:
+        chdir: "{{ certbot_source_directory }}"
+    
+    - name: Generate the SSL certificate
+      ansible.builtin.command: "{{ certbot_executable_path }} --nginx -d {{ domain }} --non-interactive --agree-tos --email {{ email }}"
+
+    - name: Set up automatic renewal
+      ansible.builtin.cron:
+        name: "Certbot automatic renewal"
+        job: "{{ certbot_executable_path }} renew --quiet"
+        minute: "11"
+        hour: "11"
+
+    - name: Stop Nginx service
+      ansible.builtin.service:
+        name: nginx
+        state: stopped
+
+    - name: Disable Nginx service
+      ansible.builtin.systemd:
+        name: nginx
+        enabled: no
+        masked: yes
+        
+    - name: Concatenate fullchain.pem and privkey.pem into full.pem
+      shell: 'cat /etc/letsencrypt/live/cicd.ddns.net/fullchain.pem /etc/letsencrypt/live/cicd.ddns.net/privkey.pem > /etc/letsencrypt/live/cicd.ddns.net/full.pem'
+      args:
+        creates: /etc/letsencrypt/live/cicd.ddns.net/full.pem

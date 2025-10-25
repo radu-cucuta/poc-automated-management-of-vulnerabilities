@@ -1,0 +1,33 @@
+- name: Install Terraform on Ubuntu
+  hosts: vm_s:management
+  become: yes
+  tasks:
+    - name: Install dependencies
+      apt:
+        name: [ "wget", "unzip" ]
+        state: present
+        update_cache: yes
+
+    - name: Download Terraform binary
+      get_url:
+        url: "https://releases.hashicorp.com/terraform/1.7.3/terraform_1.7.3_linux_amd64.zip"
+        dest: "/tmp/terraform.zip"
+
+    - name: Extract Terraform binary
+      unarchive:
+        src: "/tmp/terraform.zip"
+        dest: "/usr/local/bin/"
+        remote_src: yes
+
+    - name: Set executable permissions
+      file:
+        path: "/usr/local/bin/terraform"
+        mode: '0755'
+
+    - name: Verify Terraform installation
+      command: terraform --version
+      register: terraform_version
+      changed_when: false
+
+    - debug:
+           msg: "Terraform version installed: {{ terraform_version.stdout }}"

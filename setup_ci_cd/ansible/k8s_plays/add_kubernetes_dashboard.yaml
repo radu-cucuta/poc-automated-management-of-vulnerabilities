@@ -1,0 +1,58 @@
+---
+- name: Add and Update Helm Repository with k8s dashboard
+  hosts: "{{ target_hosts }}"
+  environment:
+    KUBECONFIG: "{{ kubeconfigs[inventory_hostname] }}"
+  tasks:
+
+    - name: Ensure Helm is installed
+      command: helm version
+      register: helm_check
+      failed_when: false
+      changed_when: false
+
+    - name: Fail if Helm is not installed
+      fail:
+        msg: "Helm is not installed. Please install Helm before running this playbook."
+      when: helm_check.rc != 0
+
+    
+
+    - name: Add k8s dashboard Helm repository if not present
+      command: helm repo add kubernetes-dashboard https://kubernetes.github.io/dashboard/
+      # when: "'falcosecurity' not in helm_repo_list.stdout"
+
+    
+
+    - name: Update Helm repositories
+      command: helm repo update
+
+    - name: Check if kubernetes-dashboard is already installed
+      command: helm list -n kubernetes-dashboard -q
+      register: helm_list_output
+      changed_when: false
+      failed_when: false
+
+    - name: Install or Upgrade kubernetes-dashboard using Helm
+      command: > 
+        helm upgrade --install kubernetes-dashboard kubernetes-dashboard/kubernetes-dashboard --create-namespace --namespace kubernetes-dashboard
+      args:
+        chdir: "/tmp"
+      when: "'kubernetes-dashboard' not in helm_list_output.stdout_lines"
+
+    - name: Verify kubernetes-dashboard Installation
+      command: helm list -n kubernetes-dashboard
+      register: kubernetes_dashboard_helm_list
+      changed_when: false
+
+    - name: Print Helm Releases
+      debug:
+        msg: "{{ kubernetes_dashboard_helm_list.stdout }}"
+
+
+    - name: Set "admin" user
+      command: kubectl apply -f {{ apply_yml_user_path }}
+      when: "'kubernetes-dashboard' not in helm_list_output.stdout_lines"
+
+    - name: Get "admin" pass
+      command: kubectl get secret admin -n kubernetes-dashboard -o jsonpath="{.data.token}" | base64 -d

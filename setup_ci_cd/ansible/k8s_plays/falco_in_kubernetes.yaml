@@ -1,0 +1,63 @@
+---
+- name: Add and Update Falco Repository
+  hosts: "{{ target_hosts }}"
+  environment:
+    KUBECONFIG: "{{ kubeconfigs[inventory_hostname] }}"
+  tasks:
+
+    - name: Ensure Helm is installed
+      command: helm version
+      register: helm_check
+      failed_when: false
+      changed_when: false
+
+    - name: Fail if Helm is not installed
+      fail:
+        msg: "Helm is not installed. Please install Helm before running this playbook."
+      when: helm_check.rc != 0
+
+    
+
+    - name: Add Falco Security Helm repository if not present
+      command: helm repo add falcosecurity https://falcosecurity.github.io/charts
+      # when: "'falcosecurity' not in helm_repo_list.stdout"
+
+    - name: Check if Falco repository exists
+      command: helm repo list
+      register: helm_repo_list
+      changed_when: false
+
+    - name: Update Helm repositories
+      command: helm repo update
+
+    - name: Verify Helm repositories
+      command: helm repo list
+      register: helm_repos
+      changed_when: false
+
+    - name: Print Helm Repositories
+      debug:
+        msg: "{{ helm_repos.stdout }}"
+
+    - name: Check if Falco is already installed
+      command: helm list -n falco -q
+      register: helm_list_output
+      changed_when: false
+      failed_when: false
+
+    - name: Install or Upgrade Falco using Helm
+      command: > 
+        helm install --replace falco --namespace falco --create-namespace 
+        --set tty=true --set falcosidekick.enabled=true --set falcosidekick.webui.enabled=true falcosecurity/falco 
+      args:
+        chdir: "/tmp"
+      when: "'falco' not in helm_list_output.stdout_lines"
+
+    - name: Verify Falco Installation
+      command: helm list -n falco
+      register: falco_helm_list
+      changed_when: false
+
+    - name: Print Helm Releases
+      debug:
+        msg: "{{ falco_helm_list.stdout }}"

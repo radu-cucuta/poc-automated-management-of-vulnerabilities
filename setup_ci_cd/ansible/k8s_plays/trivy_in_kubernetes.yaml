@@ -1,0 +1,59 @@
+---
+- name: Add and Update Helm Repository Trivy
+  hosts: "{{ target_hosts }}"
+  environment:
+    KUBECONFIG: "{{ kubeconfigs[inventory_hostname] }}"
+  tasks:
+
+    - name: Ensure Helm is installed
+      command: helm version
+      register: helm_check
+      failed_when: false
+      changed_when: false
+
+    - name: Fail if Helm is not installed
+      fail:
+        msg: "Helm is not installed. Please install Helm before running this playbook."
+      when: helm_check.rc != 0
+
+    
+
+    - name: Add Trivy Helm repository if not present
+      command: helm repo add aqua https://aquasecurity.github.io/helm-charts/
+
+    - name: Update Helm repositories
+      command: helm repo update
+
+    - name: Verify Helm repositories
+      command: helm repo list
+      register: helm_repos
+      changed_when: false
+
+    - name: Print Helm Repositories
+      debug:
+        msg: "{{ helm_repos.stdout }}"
+
+    - name: Create Trivy system namespace
+      command: kubectl create namespace trivy-system
+      register: ns_created
+      changed_when: "'created' in ns_created.stdout"
+      failed_when: ns_created.rc != 0 and 'AlreadyExists' not in ns_created.stderr
+
+
+    - name: Install or Upgrade trivy using Helm
+      command: > 
+        helm install trivy-operator oci://ghcr.io/aquasecurity/helm-charts/trivy-operator 
+          --namespace trivy-system 
+          --version 0.27.0
+      when: ns_created.changed
+      args:
+        chdir: "/tmp"
+
+    - name: Verify trivy Installation
+      command: helm list -n trivy-system
+      register: trivy_helm_list
+      changed_when: false
+
+    - name: Print Helm Releases
+      debug:
+        msg: "{{ trivy_helm_list.stdout }}"

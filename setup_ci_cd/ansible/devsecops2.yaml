@@ -1,0 +1,645 @@
+- name: Run multiple playbooks in parallel
+  hosts: localhost
+  # environment:
+  #   # ANSIBLE_FORCE_COLOR: 1
+  vars_prompt:
+    - name: "docker_username"
+      prompt: "Enter Docker Registry Username"
+      private: yes
+    - name: "docker_password"
+      prompt: "Enter Docker Registry Password"
+      private: yes
+  tasks:
+    - name: Capture start time
+      set_fact:
+        playbook_start_time: "{{ ansible_date_time.epoch }}"
+
+#     - name:  prepare for terraform
+#       debug: 
+#         msg: "prepare for terraform"
+
+#     - name: Run get_current_ip asynchronously
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./vm_plays/get_current_ip.yaml 
+#         -e "target_hosts=management"
+#         | tee ./logs/play1_get_current_ip.log
+  
+#         end_time=$(date +%s);
+#         echo "" > ./logs/execution_time.log;
+#         echo "1.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play1_get_current_ip.log ./logs/execution_time.log
+#       async: 1000
+#       poll: 0
+#       register: playbook1_get_current_ip
+
+#     - name: Run ./vm_plays/install_terraform.yaml asynchronously
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./vm_plays/install_terraform.yaml 
+#         -e "target_hosts=management"
+#         | tee ./logs/play2_install_terraform.log
+      
+#         end_time=$(date +%s);
+#         echo "2.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play2_install_terraform.log ./logs/execution_time.log
+#       async: 1000
+#       poll: 0
+#       register: playbook2_install_terraform
+
+    
+#     - name: Run ./vm_plays/install_azure_cli.yaml asynchronously
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./vm_plays/install_azure_cli.yaml
+#         -e "target_hosts=management"
+#         | tee ./logs/play3_install_azure_cli.log
+
+#         end_time=$(date +%s);
+#         echo "3.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play3_install_azure_cli.log ./logs/execution_time.log
+#       async: 1000
+#       poll: 0
+#       register: playbook3_install_azure_cli
+
+#     - name:  create kubernetes-clusters (DEV, TEST, PROD) and ubuntu-tools VM
+#       debug: 
+#         msg: "create kubernetes-clusters (DEV, TEST, PROD) and ubuntu-tools VM"
+
+# # WAIT play 2 and 3
+#     - name: Wait until playbook2_install_terraform is finished
+#       async_status:
+#         jid: "{{ playbook2_install_terraform.ansible_job_id }}"
+#       register: playbook2_result
+#       retries: 300
+#       delay: 10
+#       until: playbook2_result.finished
+
+#     - name: Wait until playbook3_install_azure_cli is finished
+#       async_status:
+#         jid: "{{ playbook3_install_azure_cli.ansible_job_id }}"
+#       register: playbook3_result
+#       retries: 300
+#       delay: 10
+#       until: playbook3_result.finished
+# # WAIT
+#     - name: "Run 'az login' in ANOTHER TERMINAL MANUALLY; after that press enter to continue..."
+#       pause:
+#         prompt: "You pressed enter, let's check azure account"
+
+#     - name: Check if user is logged into Azure CLI
+#       shell: az account show
+#       register: az_login_check
+#       changed_when: false
+#       retries: 300
+#       delay: 30
+
+#     - name: Run apply_terraform.yaml
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         apply_terraform.yaml
+#         -e "target_hosts=management"
+#         -e 'directory_terraform_config="{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"'
+#         | tee ./logs/play4_apply_terraform.log
+
+#         end_time=$(date +%s);
+#         echo "4.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play4_apply_terraform.log ./logs/execution_time.log
+#       register: playbook4_apply_terraform
+
+#     - name: Run ./add_to_inventory_after_terraform.yaml ubuntu-tools
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         add_to_inventory_after_terraform.yaml
+#         -e "target_hosts=management"
+#         -e 'directory_terraform_config="{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"'
+#         -e 'VM_IP_TF_NAME=ubuntu-tools-public-ip'
+#         -e 'VM_HOSTNAME=ubuntu_tools'
+#         -e 'VM_USER=ubuntu-tools'
+#         | tee ./logs/play4.1_add_to_inventory_after_terraform.log
+
+#         end_time=$(date +%s);
+#         echo "4.1.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play4.1_add_to_inventory_after_terraform.log ./logs/execution_time.log
+#       register: playbook4_1_add_to_inventory_after_terraform
+
+#     - name: Run ./add_to_inventory_after_terraform.yaml code
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         add_to_inventory_after_terraform.yaml
+#         -e "target_hosts=management"
+#         -e 'directory_terraform_config="{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"'
+#         -e 'VM_IP_TF_NAME=code-public-ip'
+#         -e 'VM_HOSTNAME=code'
+#         -e 'VM_USER=code'
+#         | tee ./logs/play4.2_add_to_inventory_after_terraform.log
+
+#         end_time=$(date +%s);
+#         echo "4.2.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play4.2_add_to_inventory_after_terraform.log ./logs/execution_time.log
+#       register: playbook4_2_add_to_inventory_after_terraform
+
+#     - name: Run ./vm_plays/store_aks_terraform_config.yaml DEV asynchronously
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./vm_plays/store_aks_terraform_config.yaml
+#         -e "target_hosts=management"
+#         -e 'directory_terraform_config="{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"'
+#         -e 'tf_config_variable_name="dev_aks_config"'
+#         | tee ./logs/play5_store_aks_terraform_config.log
+
+#         end_time=$(date +%s);
+#         echo "5.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play5_store_aks_terraform_config.log ./logs/execution_time.log
+#       async: 3600
+#       poll: 0
+#       register: playbook5_store_aks_terraform_config
+    
+#     - name: Run ./vm_plays/store_aks_terraform_config.yaml TEST asynchronously
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./vm_plays/store_aks_terraform_config.yaml
+#         -e "target_hosts=management"
+#         -e 'directory_terraform_config="{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"'
+#         -e 'tf_config_variable_name="test_aks_config"'
+#         | tee ./logs/play5.1_store_aks_terraform_config.log
+
+#         end_time=$(date +%s);
+#         echo "5.1.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play5.1_store_aks_terraform_config.log ./logs/execution_time.log
+#       async: 3600
+#       poll: 0
+#       register: playbook5_1_store_aks_terraform_config
+
+#     - name: Run ./vm_plays/store_aks_terraform_config.yaml PROD asynchronously
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./vm_plays/store_aks_terraform_config.yaml
+#         -e "target_hosts=management"
+#         -e 'directory_terraform_config="{{ PATH_SETUP }}/setup_ci_cd/install_apply_terraform/terraform"'
+#         -e 'tf_config_variable_name="prod_aks_config"'
+#         | tee ./logs/play5.2_store_aks_terraform_config.log
+
+#         end_time=$(date +%s);
+#         echo "5.2.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play5.2_store_aks_terraform_config.log ./logs/execution_time.log
+#       async: 3600
+#       poll: 0
+#       register: playbook5_2_store_aks_terraform_config
+
+#     - name:  UBUNTU TOOLS CONFIG TASKS
+#       debug: 
+#         msg: "UBUNTU TOOLS CONFIG TASKS"
+
+
+#     - name:  lets encrypt ubuntu tools
+#       debug: 
+#         msg: "lets encrypt ubuntu tools"
+
+#     - name: Run ./vm_plays/lets_encrypt_depends.yaml
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./vm_plays/lets_encrypt_depends.yaml
+#         -e "target_hosts=ubuntu_tools"
+#         | tee ./logs/play6_lets_encrypt_depends.log
+
+#         end_time=$(date +%s);
+#         echo "6.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play6_lets_encrypt_depends.log ./logs/execution_time.log
+#       register: playbook6_lets_encrypt_depends
+
+#     - name: Run ./web_plays/test_application_availability.yaml 
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./web_plays/test_application_availability.yaml
+#         -e "target_hosts=ubuntu_tools"
+#         -e 'url="http://cicd.ddns.net"'
+#         | tee ./logs/play7_test_application_availability.log
+
+#         end_time=$(date +%s);
+#         echo "7.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play7_test_application_availability.log ./logs/execution_time.log
+#       register: playbook7_test_application_availability
+
+
+#     - name: Run ./vm_plays/lets_encrypt.yaml
+#       shell: >
+#         start_time=$(date +%s);
+
+#         ansible-playbook 
+#         -i inventory.yaml 
+#         ./vm_plays/lets_encrypt.yaml
+#         -e "target_hosts=ubuntu_tools"
+#         -e 'domain="cicd.ddns.net"'
+#         -e 'email="cucutaradu11@gmail.com"'
+#         | tee ./logs/play8_lets_encrypt.log
+
+#         end_time=$(date +%s);
+#         echo "8.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play8_lets_encrypt.log ./logs/execution_time.log
+#       register: playbook8_lets_encrypt
+      
+    - name:  INSTALL UBUNTU TOOLS
+      debug: 
+        msg: "INSTALL UBUNTU TOOLS"
+    
+    - name: Run install_ubuntu_tools.yaml asynchronously
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        install_ubuntu_tools.yaml
+        -e "target_hosts=ubuntu_tools"
+        | tee ./logs/play9_install_ubuntu_tools.log
+
+        end_time=$(date +%s);
+        echo "9.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play9_install_ubuntu_tools.log ./logs/execution_time.log
+      async: 36000
+      poll: 0
+      register: playbook9_install_ubuntu_tools
+
+    
+    - name: Run INSTALL DOCKER ./vm_plays/run_sh_file.yaml
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        ./vm_plays/run_sh_file.yaml
+        -e "target_hosts=management"
+        -e 'msg="INSTALL DOCKER"'
+        -e 'exec_file="{{ PATH_SETUP }}/setup_ci_cd/pipeline/scripts/install_docker/docker-ubuntu.sh"'
+        | tee ./logs/play10_run_sh_file.log
+
+        end_time=$(date +%s);
+        echo "10.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play10_run_sh_file.log ./logs/execution_time.log
+      register: playbook10_run_sh_file
+    
+    - name: Run INSTALL KUBECTL ./vm_plays/run_sh_file.yaml
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        ./vm_plays/run_sh_file.yaml
+        -e "target_hosts=management"
+        -e 'msg="INSTALL KUBECTL"'
+        -e 'exec_file="{{ PATH_SETUP }}/setup_ci_cd/install_kubectl/kubectl.sh"'
+        | tee ./logs/play11_run_sh_file.log
+
+        end_time=$(date +%s);
+        echo "11.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play11_run_sh_file.log ./logs/execution_time.log
+      register: playbook11_run_sh_file
+
+
+    - name:  INSTAL CLUSTER REQUIREMENTS
+      debug: 
+        msg: "INSTAL CLUSTER REQUIREMENTS"
+
+    
+    - name: Run ./vm_plays/build_push_dockerfile.yaml
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        ./vm_plays/build_push_dockerfile.yaml
+        -e "target_hosts=management"
+        -e 'dockerfile_path="/home/management/setup_ci_cd/kubernetes_adds/splunk_log"'
+        -e 'dockerfile_name="Dockerfile"'
+        -e 'image_name="fluentd-splunk"'
+        -e 'image_tag="fluentd-splunk:latest"'
+        -e 'docker_registry="cicd.ddns.net:5002"'
+        -e 'docker_username="{{docker_username}}"'
+        -e 'docker_password="{{docker_password}}"'
+        | tee ./logs/play12_build_push_dockerfile.log
+
+        end_time=$(date +%s);
+        echo "12.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play12_build_push_dockerfile.log ./logs/execution_time.log
+      register: playbook12_build_push_dockerfile
+    
+    - name: Run ./k8s_plays/add_watch_to_aks.yaml asynchronously
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        ./k8s_plays/add_watch_to_aks.yaml
+        -e "target_hosts=k8s_clusters"
+        -e 'dir_yml="{{ PATH_SETUP }}/setup_ci_cd/kubernetes_adds/splunk_log"'
+        -e 'registry="cicd.ddns.net:5002"'
+        -e 'username="{{docker_username}}"'
+        -e 'password="{{docker_password}}"'
+        | tee ./logs/play13_add_watch_to_aks.log
+
+        end_time=$(date +%s);
+        echo "13.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play13_add_watch_to_aks.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook13_add_watch_to_aks
+
+    - name: Run vm_plays/install_helm.yaml 
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        vm_plays/install_helm.yaml
+        -e "target_hosts=management"
+        | tee ./logs/play14_install_helm.log
+
+        end_time=$(date +%s);
+        echo "14.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play14_install_helm.log ./logs/execution_time.log
+      register: playbook14_install_helm
+    
+    - name: k8s_plays/falco_in_kubernetes.yaml async
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/falco_in_kubernetes.yaml
+        -e "target_hosts=k8s_clusters"
+        | tee ./logs/play15_falco_in_kubernetes.log
+
+        end_time=$(date +%s);
+        echo "15.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play15_falco_in_kubernetes.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook15_falco_in_kubernetes
+
+    - name: k8s_plays/trivy_in_kubernetes.yaml async
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/trivy_in_kubernetes.yaml
+        -e "target_hosts=k8s_clusters"
+        | tee ./logs/play16_trivy_in_kubernetes.log
+
+        end_time=$(date +%s);
+        echo "16.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play16_trivy_in_kubernetes.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook16_trivy_in_kubernetes
+
+
+    - name: install_trivy-ui.yaml async
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        install_trivy-ui.yaml
+        -e "target_hosts=ubuntu_tools"
+        -e "path_aks_config='{{ kubeconfigs['dev-cluster'] }}'"
+        -e 'path_dest_aks_config="{{ PATH_SETUP_TOOLS }}/pipeline/scripts/install_trivy_ui/kubeconfig.yml"'
+        -e 'path_docker_compose="{{ PATH_SETUP_TOOLS }}/pipeline/scripts/install_trivy_ui"'
+        | tee ./logs/play17_install_trivy-ui.log
+
+        end_time=$(date +%s);
+        echo "17.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play17_install_trivy-ui.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook17_install_trivy_ui
+
+    
+    - name: k8s_plays/nuclei_in_kubernetes.yaml async
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/nuclei_in_kubernetes.yaml
+        -e "target_hosts=k8s_clusters"
+        -e 'dest_path_repos="{{ PATH_SETUP }}/setup_ci_cd/repos"'
+        | tee ./logs/play18_nuclei_in_kubernetes.log
+
+        end_time=$(date +%s);
+        echo "18.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play18_nuclei_in_kubernetes.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook18_nuclei_in_kubernetes
+
+    - name: k8s_plays/argo_in_kubernetes.yaml async
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/argo_in_kubernetes.yaml
+        -e "target_hosts=k8s_clusters"
+        -e 'dest_path_repos="{{ PATH_SETUP }}/setup_ci_cd/repos"'
+        -e 'docker_username="{{docker_username}}"'
+        -e 'docker_password="{{docker_password}}"'
+        | tee ./logs/play19_argo_in_kubernetes.log
+
+        end_time=$(date +%s);
+        echo "19.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play19_argo_in_kubernetes.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook19_argo_in_kubernetes
+
+    - name: k8s_plays/datadog_in_kubernetes.yaml async
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/datadog_in_kubernetes.yaml
+        -e "target_hosts=dev-cluster"
+        -e 'API_KEY="c48e74e4cbb244cc759c21a2061fa52f"'
+        -e 'DATADOG_AGENT_PATH="{{ PATH_SETUP }}/setup_ci_cd/ansible/k8s_plays/datadog-values.yaml"'
+        | tee ./logs/play20_datadog_in_kubernetes.log
+
+        end_time=$(date +%s);
+        echo "20.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play20_datadog_in_kubernetes.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook20_datadog_in_kubernetes
+
+
+    - name: k8s_plays/prometheus_in_kubernetes.yaml async
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/prometheus_in_kubernetes.yaml
+        -e "target_hosts=k8s_clusters"
+        | tee ./logs/play21_prometheus_in_kubernetes.log
+
+        end_time=$(date +%s);
+        echo "21.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play21_prometheus_in_kubernetes.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook21_prometheus_in_kubernetes
+
+    - name: k8s_plays/grafana_in_kubernetes.yaml async
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/grafana_in_kubernetes.yaml
+        -e "target_hosts=k8s_clusters"
+        | tee ./logs/play22_grafana_in_kubernetes.log
+
+        end_time=$(date +%s);
+        echo "22.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play22_grafana_in_kubernetes.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook22_grafana_in_kubernetes
+
+
+    - name: Wait until playbook15_falco_in_kubernetes is finished
+      async_status:
+        jid: "{{ playbook15_falco_in_kubernetes.ansible_job_id }}"
+      register: playbook15_result
+      retries: 300
+      delay: 1
+      until: playbook15_result.finished
+
+    - name: k8s_plays/test_falco_kubernetes.yaml
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/test_falco_kubernetes.yaml
+        -e "target_hosts=k8s_clusters"
+        | tee ./logs/play23_test_falco_kubernetes.log
+
+        end_time=$(date +%s);
+        echo "23.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play23_test_falco_kubernetes.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook23_test_falco_kubernetes
+
+
+    - name: k8s_plays/add_kubernetes_dashboard.yaml
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        k8s_plays/add_kubernetes_dashboard.yaml
+        -e "target_hosts=k8s_clusters"
+        -e 'apply_yml_user_path="{{ PATH_SETUP }}/setup_ci_cd/ansible/k8s_plays/dashboard_admin.yaml"'
+        | tee ./logs/play24_add_kubernetes_dashboard.log
+
+        end_time=$(date +%s);
+        echo "24.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play24_add_kubernetes_dashboard.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook24_add_kubernetes_dashboard
+
+    - name: ./vm_plays/copy_files_rsync.yaml secrets
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        vm_plays/copy_files_rsync.yaml
+        -e "target_hosts=code"
+        -e 'source_path="{{ PATH_SETUP }}/setup_ci_cd/secrets"'
+        -e 'destination_path="~/secrets"'
+        | tee ./logs/play25_copy_files_rsync_secrets.log
+
+        end_time=$(date +%s);
+        echo "25.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play25_copy_files_rsync_secrets.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook25_copy_files_rsync_test_code
+    
+    - name: ./vm_plays/copy_files_rsync.yaml test-code
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        vm_plays/copy_files_rsync.yaml
+        -e "target_hosts=code"
+        -e 'source_path="{{ PATH_SETUP }}/setup_ci_cd/test-code"'
+        -e 'destination_path="~/test-code"'
+        | tee ./logs/play26_copy_files_rsync_test_code.log
+
+        end_time=$(date +%s);
+        echo "26.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play26_copy_files_rsync_test_code.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook26_copy_files_rsync_test_code
+
+    - name: ./vm_plays/install_docker.yaml
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        vm_plays/install_docker.yaml
+        -e "target_hosts=code"
+        | tee ./logs/play27_install_docker.log
+
+        end_time=$(date +%s);
+        echo "27.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play27_install_docker.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook27_install_docker
+
+
+    - name: ./vm_plays/pre_commit_setup.yaml
+      shell: >
+        start_time=$(date +%s);
+
+        ansible-playbook 
+        -i inventory.yaml 
+        vm_plays/pre_commit_setup.yaml
+        -e "target_hosts=code"
+        -e "CODE_DIR="/home/code/test-code""
+        | tee ./logs/play28_pre_commit_setup.log
+
+        end_time=$(date +%s);
+        echo "28.Execution Time: $((end_time - start_time)) seconds; start_time= ${start_time}; end_time=${end_time} " | tee -a ./logs/play28_pre_commit_setup.log ./logs/execution_time.log
+      async: 3600
+      poll: 0
+      register: playbook28_pre_commit_setup
+
+
+
+
+
+
+    - name: Capture end time
+      set_fact:
+        playbook_end_time: "{{ ansible_date_time.epoch }}"
+
+    - name: Append execution time to log file
+      lineinfile:
+        path: "{{ PATH_SETUP }}/setup_ci_cd/ansible/logs/execution_time.log"
+        line: "Playbook executed at {{ playbook_start_time }}, finish at {{ playbook_end_time }} - Duration: {{ playbook_end_time | int - playbook_start_time | int }} seconds"
+        create: yes
+      delegate_to: localhost
+      run_once: true
